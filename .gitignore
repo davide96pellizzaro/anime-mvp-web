@@ -1,0 +1,10 @@
+node_modules/
+*.db
+*.sqlite
+*.sqlite-journal
+stato-lavoro/
+.expo/
+dist/
+web-build/
+backend/data/
+mobile/.expo/

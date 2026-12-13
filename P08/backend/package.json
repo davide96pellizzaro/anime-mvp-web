@@ -1,0 +1,16 @@
+{
+  "name": "anime-mvp-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend MVP — scaffold zero-dep (Node >=22). Production target: Fastify+TypeScript+PostgreSQL per P07 §3.",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "smoke": "node test/smoke.js",
+    "seed": "node src/seed.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

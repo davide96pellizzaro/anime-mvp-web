@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anime Platform — Dashboard del progetto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0e1a; --panel:rgba(16,21,38,.74); --line:rgba(255,255,255,.09);
+  --text:#e9edf7; --dim:#98a3bc;
+  --strategia:#60a5fa; --design:#f472b6; --tecnica:#34d399; --sviluppo:#fb923c;
+  --test:#facc15; --pubbl:#2dd4bf; --futuro:#a78bfa;
+  --gate:#fbbf24; --ms:#f472b6;
+  --radius:16px;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%; overflow:hidden}
+body{
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  background:var(--bg); color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+body::before,body::after{
+  content:""; position:fixed; pointer-events:none; filter:blur(50px); z-index:0;
+}
+body::before{width:640px;height:640px;left:-220px;top:-220px;
+  background:radial-gradient(circle,rgba(96,165,250,.20),transparent 62%);}
+body::after{width:560px;height:560px;right:-200px;bottom:-220px;
+  background:radial-gradient(circle,rgba(244,114,182,.16),transparent 62%);}
+
+.app{
+  position:relative; z-index:1;
+  height:100vh; max-width:1440px; margin:0 auto;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto auto;
+  gap:12px; padding:14px 18px 10px;
+}
+
+/* ---------- topbar ---------- */
+.topbar{display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap}
+.brand{display:flex; align-items:center; gap:12px}
+.logo{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+  font-size:18px;color:#0a0e1a;font-weight:800;
+  background:linear-gradient(135deg,var(--strategia),var(--design));
+  box-shadow:0 6px 18px rgba(96,165,250,.35);
+}
+.brand h1{font-size:17px;font-weight:800;letter-spacing:.2px}
+.brand h1 span{color:var(--dim);font-weight:600;font-size:13px}
+.tagline{font-size:11.5px;color:var(--dim);margin-top:2px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.chip{
+  font-size:11px;color:var(--dim);padding:5px 10px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);white-space:nowrap;
+}
+.chip.state{color:var(--gate);border-color:rgba(251,191,36,.35)}
+
+/* ---------- panels ---------- */
+.panel{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  backdrop-filter:blur(12px);box-shadow:0 10px 34px rgba(0,0,0,.28);
+  padding:14px 16px;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  animation:rise .55s cubic-bezier(.2,.7,.2,1) both;
+}
+.layout .panel:nth-child(2){animation-delay:.08s}
+.timeline-panel{animation-delay:.16s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.panel-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.panel-head h2{
+  font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);
+}
+.panel-sub{font-size:11.5px;color:var(--dim)}
+
+/* ---------- board punti ---------- */
+.layout{display:grid;grid-template-columns:1.2fr .8fr;gap:12px;min-height:0}
+.board-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;
+  overflow-y:auto;min-height:0;padding-right:4px;
+}
+.board-grid::-webkit-scrollbar{width:8px}
+.board-grid::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px}
+.pcard{
+  position:relative;border:1px solid var(--line);border-radius:12px;
+  background:rgba(255,255,255,.025);padding:9px 12px 9px 16px;
+  cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.pcard:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.2);box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.pcard::before{
+  content:"";position:absolute;left:6px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--cat);
+}
+.pcard[data-cat="strategia"]{--cat:var(--strategia)}
+.pcard[data-cat="design"]{--cat:var(--design)}
+.pcard[data-cat="tecnica"]{--cat:var(--tecnica)}
+.pcard[data-cat="sviluppo"]{--cat:var(--sviluppo)}
+.pcard[data-cat="test"]{--cat:var(--test)}
+.pcard[data-cat="pubbl"]{--cat:var(--pubbl)}
+.pcard[data-cat="futuro"]{--cat:var(--futuro)}
+.pcard .pid{font-size:12px;font-weight:800;color:var(--cat);letter-spacing:.4px}
+.pcard h3{font-size:13px;font-weight:650;margin:3px 0 6px;line-height:1.25}
+.pmeta{display:flex;gap:5px;flex-wrap:wrap}
+.b{
+  font-size:10px;color:var(--dim);padding:2px 7px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);
+}
+.b.gate{color:var(--gate);border-color:rgba(251,191,36,.4)}
+.b.ms{color:var(--ms);border-color:rgba(244,114,182,.4)}
+.b.state{color:var(--dim)}
+
+/* ---------- side: checklist + rischi ---------- */
+.progress{height:6px;border-radius:99px;background:rgba(255,255,255,.08);margin:2px 0 10px;overflow:hidden}
+.progress i{display:block;height:100%;width:0%;border-radius:99px;
+  background:linear-gradient(90deg,var(--tecnica),var(--pubbl));transition:width .45s ease}
+.mini-check{list-style:none;overflow-y:auto;min-height:0;margin-bottom:6px}
+.mini-check li{
+  display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:9px;
+  font-size:12.3px;line-height:1.35;cursor:pointer;transition:background .15s ease;
+}
+.mini-check li:hover{background:rgba(255,255,255,.05)}
+.mini-check .box{
+  flex:0 0 auto;width:17px;height:17px;border-radius:5px;border:1px solid var(--line);
+  display:grid;place-items:center;font-size:11px;margin-top:1px;
+}
+.mini-check li.on .box{background:rgba(52,211,153,.18);border-color:rgba(52,211,153,.5);color:var(--tecnica)}
+.mini-check li.on span{text-decoration:line-through;color:var(--dim)}
+.mini-check .mapchip{font-size:10px;color:var(--dim);white-space:nowrap;margin-left:auto;padding-left:6px}
+.side-sep{border-top:1px solid var(--line);margin:10px 0 8px}
+.risk-list{overflow-y:auto;min-height:0}
+.r{
+  display:flex;gap:9px;align-items:flex-start;padding:7px 9px;border-radius:9px;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);margin-bottom:6px;font-size:11.8px;line-height:1.35;
+}
+.r b{font-weight:650}
+.r .fix{color:var(--dim);font-size:11px;display:block;margin-top:2px}
+.sev{flex:0 0 auto;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:999px;margin-top:1px}
+.sev.alta{color:#f87171;border:1px solid rgba(248,113,113,.4);background:rgba(248,113,113,.08)}
+.sev.media{color:var(--gate);border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.08)}
+
+/* ---------- timeline ---------- */
+.tl-scroll{overflow-x:auto}
+.timeline{display:grid;grid-template-columns:180px repeat(12,1fr);gap:5px 8px;min-width:820px;align-items:center}
+.tl-head span{font-size:10.5px;color:var(--dim);text-align:center;font-weight:600}
+.tl-row-label{font-size:11.8px;color:var(--text);padding-right:4px;line-height:1.2}
+.tl-row-label small{color:var(--dim);font-size:10.5px;display:block}
+.track{grid-column:2/-1;height:24px;position:relative;background:rgba(255,255,255,.04);border-radius:7px}
+.bar{
+  position:absolute;top:3px;bottom:3px;border-radius:6px;display:flex;align-items:center;
+  padding:0 9px;font-size:11px;font-weight:700;color:#0a0e1a;white-space:nowrap;overflow:hidden;
+  box-shadow:0 3px 10px rgba(0,0,0,.3);
+}
+.bar[data-cat="strategia"]{background:linear-gradient(135deg,#60a5fa,#3b82f6)}
+.bar[data-cat="design"]{background:linear-gradient(135deg,#f472b6,#ec4899)}
+.bar[data-cat="tecnica"]{background:linear-gradient(135deg,#34d399,#10b981)}
+.bar[data-cat="sviluppo"]{background:linear-gradient(135deg,#fb923c,#f97316)}
+.bar[data-cat="test"]{background:linear-gradient(135deg,#facc15,#eab308)}
+.bar[data-cat="pubbl"]{background:linear-gradient(135deg,#2dd4bf,#14b8a6)}
+.bar[data-cat="futuro"]{background:linear-gradient(135deg,#a78bfa,#8b5cf6)}
+.gflag,.msflag{
+  position:absolute;top:50%;transform:translateY(-50%);font-size:13px;z-index:2;
+  text-shadow:0 0 10px rgba(251,191,36,.5);
+}
+.gflag{color:var(--gate)}
+.msflag{color:var(--ms);text-shadow:0 0 10px rgba(244,114,182,.5)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--dim);margin-top:9px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+
+/* ---------- bottombar ---------- */
+.bottombar{
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  font-size:11.5px;color:var(--dim);padding:2px 4px;
+}
+.order{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.ochip{padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:10.5px}
+.ochip.g{color:var(--gate);border-color:rgba(251,191,36,.35)}
+.ochip.m{color:var(--ms);border-color:rgba(244,114,182,.35)}
+.arr{color:var(--dim);font-size:10px}
+.doc-link{
+  margin-left:auto;text-decoration:none;color:var(--text);font-size:11.5px;font-weight:600;
+  padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  transition:border-color .15s ease,background .15s ease;
+}
+.doc-link:hover{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.07)}
+
+/* ---------- modal ---------- */
+.modal-backdrop{
+  position:fixed;inset:0;z-index:60;background:rgba(5,8,16,.72);backdrop-filter:blur(7px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  animation:fade .2s ease both;
+}
+.modal-backdrop[hidden]{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{
+  width:min(700px,94vw);max-height:86vh;overflow-y:auto;
+  background:#111730;border:1px solid rgba(255,255,255,.12);border-radius:16px;
+  padding:20px 24px;box-shadow:0 24px 70px rgba(0,0,0,.55);
+  animation:pop .25s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.m-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.m-head .pid{font-size:14px;font-weight:800;color:var(--cat)}
+.modal h3{font-size:17px;font-weight:750;margin:6px 0 10px}
+.m-row{font-size:12.5px;color:var(--dim);margin-bottom:6px;line-height:1.4}
+.m-row b{color:var(--text);font-weight:650}
+.m-subphases{list-style:none;margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.m-subphases li{
+  font-size:12.3px;line-height:1.4;padding:7px 10px;border-radius:8px;
+  border:1px solid var(--line);background:rgba(255,255,255,.025);
+}
+.m-subphases li b{color:var(--cat);font-weight:700;margin-right:5px}
+.m-done{
+  font-size:12.3px;padding:8px 11px;border-radius:8px;margin-top:10px;
+  background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);color:#a7f3d0;
+}
+.m-file{
+  font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--dim);
+  padding:6px 10px;border-radius:8px;border:1px dashed var(--line);margin-top:10px;display:inline-block;
+}
+.m-close{
+  margin-left:auto;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);
+  border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;font-family:inherit;
+}
+.m-close:hover{color:var(--text);border-color:rgba(255,255,255,.25)}
+
+/* ---------- responsive / motion ---------- */
+@media (max-width:980px),(max-height:620px){
+  html,body{overflow-y:auto}
+  .app{height:auto;min-height:100vh;grid-template-rows:auto auto auto auto}
+  .layout{grid-template-columns:1fr}
+  .board-grid,.mini-check,.risk-list{overflow:visible}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">◆</div>
+      <div>
+        <h1>Anime Platform <span>· dashboard del progetto</span></h1>
+        <div class="tagline">Piano master v1.0 — blueprint.progetto.md + ROADMAP.md · tutto in una schermata</div>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip">📄 blueprint v1.0</span>
+      <span class="chip">🗺️ ROADMAP v1.0</span>
+      <span class="chip">12 punti · 6 gate · 3 milestone</span>
+      <span class="chip">🕐 ~12+ mesi</span>
+      <span class="chip state">⬜ tutti da avviare</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel board-panel">
+      <div class="panel-head"><h2>Board — i 12 punti</h2><span class="panel-sub">click su una card → dettaglio completo</span></div>
+      <div class="board-grid" id="boardGrid"></div>
+    </section>
+
+    <section class="panel side-panel">
+      <div class="panel-head"><h2>Checklist Fase 1</h2><span class="panel-sub" id="progLabel">0% — 0/7</span></div>
+      <div class="progress"><i id="progBar"></i></div>
+      <ul class="mini-check" id="miniCheck">
+        <li data-k="1"><span class="box">⬜</span><span>Definire la visione del progetto</span><span class="mapchip">P01.1</span></li>
+        <li data-k="2"><span class="box">⬜</span><span>Preparare il Product Blueprint</span><span class="mapchip">P01.5</span></li>
+        <li data-k="3"><span class="box">⬜</span><span>Definire pubblico e problemi da risolvere</span><span class="mapchip">P01.2 · P01.3</span></li>
+        <li data-k="4"><span class="box">⬜</span><span>Analizzare i principali concorrenti</span><span class="mapchip">P02.1 · P02.2</span></li>
+        <li data-k="5"><span class="box">⬜</span><span>Definire le funzionalità della prima versione</span><span class="mapchip">P04</span></li>
+        <li data-k="6"><span class="box">⬜</span><span>Individuare fonti dati e relative licenze</span><span class="mapchip">P03</span></li>
+        <li data-k="7"><span class="box">⬜</span><span>Definire il primo modello di business</span><span class="mapchip">P05</span></li>
+      </ul>
+      <div class="side-sep"></div>
+      <div class="panel-head"><h2>Rischi → mitigazioni</h2><span class="panel-sub">mappati ai punti</span></div>
+      <div class="risk-list">
+        <div class="r"><span class="sev alta">Alta</span><div><b>⚠️ Disponibilità dei dati</b><span class="fix">P03 — fonte primaria + fallback, licenze verificate (P03.5); verifica al gate G5</span></div></div>
+        <div class="r"><span class="sev alta">Alta</span><div><b>⚠️ Community inizialmente vuota</b><span class="fix">P02.3 + P09.3 (beta con utenti reali) + P11.2 (eventi, sfide, incentivi)</span></div></div>
+        <div class="r"><span class="sev media">Media</span><div><b>⚠️ Qualità dell'algoritmo</b><span class="fix">P07.5 (specifica v1) + P08.5 (integrazione MVP) + P12.2 (utenti simili)</span></div></div>
+        <div class="r"><span class="sev media">Media</span><div><b>⚠️ Costi di gestione</b><span class="fix">P03.5 (costi dati) + P05.4 (sostenibilità) + P07.8 (infra scalabile)</span></div></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="panel timeline-panel">
+    <div class="panel-head"><h2>Timeline — mese 1 → 12+</h2><span class="panel-sub">◆ gate di decisione · 🏆 milestone</span></div>
+    <div class="tl-scroll">
+      <div class="timeline">
+        <div class="tl-row-label"><small>traguardia del piano →</small></div>
+        <div class="tl-head" style="grid-column:2/-1; display:grid; grid-template-columns:repeat(12,1fr); gap:8px">
+          <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span>
+        </div>
+
+        <div class="tl-row-label">Strategia<small>P01 · P02 — visione, mercato</small></div>
+        <div class="track">
+          <div class="bar" data-cat="strategia" style="left:0%;width:16.67%">P01 · P02</div>
+          <span class="gflag" style="left:16.67%;margin-left:5px" title="◆ G1 — Validazione: opportunità reale e differenziante">◆</span>
+        </div>
+
+        <div class="tl-row-label">Scope &amp; business<small>P04 · P05 — MVP, revenue</small></div>
+        <div class="track">
+          <div class="bar" data-cat="strategia" style="left:0%;width:25%">P04 · P05</div>
+          <span class="gflag" style="left:25%;margin-left:5px" title="◆ G3 — Scope MVP bloccato + business model v1">◆</span>
+        </div>
+
+        <div class="tl-row-label">Dati<small>P03 — fonti e licenze</small></div>
+        <div class="track">
+          <div class="bar" data-cat="tecnica" style="left:16.67%;width:8.33%">P03</div>
+          <span class="gflag" style="left:25%;margin-left:5px" title="◆ G2 — Dati sostenibili: fonte primaria + fallback, licenze verificate">◆</span>
+        </div>
+
+        <div class="tl-row-label">Design<small>P06 — UX/UI, prototipo</small></div>
+        <div class="track">
+          <div class="bar" data-cat="design" style="left:25%;width:16.67%">P06</div>
+          <span class="gflag" style="left:41.67%;margin-left:5px" title="◆ G4 — Prototipo interattivo validato">◆</span>
+        </div>
+
+        <div class="tl-row-label">Architettura<small>P07 — stack, DB, API</small></div>
+        <div class="track">
+          <div class="bar" data-cat="tecnica" style="left:41.67%;width:8.33%">P07</div>
+          <span class="gflag" style="left:50%;margin-left:5px" title="◆ G5 — Architettura pronta al codice">◆</span>
+        </div>
+
+        <div class="tl-row-label">Sviluppo MVP<small>P08 — build funzionante</small></div>
+        <div class="track">
+          <div class="bar" data-cat="sviluppo" style="left:50%;width:25%">P08</div>
+        </div>
+
+        <div class="tl-row-label">Test &amp; beta<small>P09 — QA, beta chiusa</small></div>
+        <div class="track">
+          <div class="bar" data-cat="test" style="left:75%;width:8.33%">P09</div>
+          <span class="gflag" style="left:83.33%;margin-left:5px" title="◆ G6 — Versione stabile, bug critical risolti">◆</span>
+        </div>
+
+        <div class="tl-row-label">Pubblicazione<small>P10 — Google Play + App Store</small></div>
+        <div class="track">
+          <div class="bar" data-cat="pubbl" style="left:83.33%;width:8.33%">P10</div>
+          <span class="msflag" style="left:91.67%;margin-left:5px" title="🏆 M1 — App sugli store">🏆</span>
+        </div>
+
+        <div class="tl-row-label">Crescita<small>P11 — community, revenue (continuo)</small></div>
+        <div class="track">
+          <div class="bar" data-cat="futuro" style="left:91.67%;width:8.33%">P11</div>
+          <span class="msflag" style="right:6px" title="🏆 M2 — Crescita / revenue attivi">🏆</span>
+        </div>
+
+        <div class="tl-row-label">Ecosistema<small>P12 — shop, feed sociale</small></div>
+        <div class="track">
+          <div class="bar" data-cat="futuro" style="left:91.67%;width:8.33%">P12</div>
+          <span class="msflag" style="right:24px" title="🏆 M3 — Ecosistema con shop ufficiale">🏆</span>
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--strategia)"></i>Strategia</span>
+      <span><i class="sw" style="background:var(--design)"></i>Design</span>
+      <span><i class="sw" style="background:var(--tecnica)"></i>Tecnica</span>
+      <span><i class="sw" style="background:var(--sviluppo)"></i>Sviluppo</span>
+      <span><i class="sw" style="background:var(--test)"></i>Test</span>
+      <span><i class="sw" style="background:var(--pubbl)"></i>Pubblicazione</span>
+      <span><i class="sw" style="background:var(--futuro)"></i>Futuro</span>
+      <span style="color:var(--gate)">◆ gate</span>
+      <span style="color:var(--ms)">🏆 milestone</span>
+    </div>
+  </section>
+
+  <footer class="bottombar">
+    <div class="order">
+      <span class="ochip">P01</span><span class="arr">→</span>
+      <span class="ochip">P02</span><span class="arr">→</span>
+      <span class="ochip g">◆G1</span><span class="arr">→</span>
+      <span class="ochip">P03</span><span class="arr">→</span>
+      <span class="ochip g">◆G2</span><span class="arr">→</span>
+      <span class="ochip">P04·P05</span><span class="arr">→</span>
+      <span class="ochip g">◆G3</span><span class="arr">→</span>
+      <span class="ochip">P06</span><span class="arr">→</span>
+      <span class="ochip g">◆G4</span><span class="arr">→</span>
+      <span class="ochip">P07</span><span class="arr">→</span>
+      <span class="ochip g">◆G5</span><span class="arr">→</span>
+      <span class="ochip">P08</span><span class="arr">→</span>
+      <span class="ochip">P09</span><span class="arr">→</span>
+      <span class="ochip g">◆G6</span><span class="arr">→</span>
+      <span class="ochip">P10</span><span class="arr">→</span>
+      <span class="ochip m">🏆M1</span><span class="arr">→</span>
+      <span class="ochip">P11</span><span class="arr">→</span>
+      <span class="ochip m">🏆M2</span><span class="arr">→</span>
+      <span class="ochip">P12</span><span class="arr">→</span>
+      <span class="ochip m">🏆M3</span>
+    </div>
+    <a class="doc-link" href="schema-progetto.RECUPERATO.html">📄 Documento completo — 11 sezioni</a>
+  </footer>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal" id="modalCard">
+      <div class="m-head"><span class="pid" id="mPid"></span><button class="m-close" id="mClose">✕ chiudi</button></div>
+      <h3 id="mTitle"></h3>
+      <div class="pmeta" id="mBadges" style="margin-bottom:8px"></div>
+      <div class="m-row" id="mObj"></div>
+      <div class="m-row" id="mInputs"></div>
+      <ul class="m-subphases" id="mSubphases"></ul>
+      <div class="m-done" id="mDone"></div>
+      <div class="m-file" id="mFile"></div>
+    </div>
+  </div>
+</div>
+<script>
+const COLORS={strategia:'#60a5fa',design:'#f472b6',tecnica:'#34d399',sviluppo:'#fb923c',test:'#facc15',pubbl:'#2dd4bf',futuro:'#a78bfa'};
+
+const POINTS=[
+{id:'P01',cat:'strategia',phase:'Strategia · Fase 1',title:'Visione e identità di prodotto',
+ obj:"Definire cosa è l'app, per chi, e quale problema risolve.",
+ inputs:'blueprint.progetto.md',
+ sub:[['P01.1','Visione e pitch: frase di visione, proposta di valore, "una frase per investitore/utente".'],
+      ['P01.2','Pubblico di riferimento: segmentazione (occasionali, hardcore, seguaci delle stagioni, collezionisti) + 2–3 personas.'],
+      ['P01.3',"Problemi da risolvere: pain point attuali (scoperta, tracking, community, spoiler) e come l'app li risolve."],
+      ['P01.4','Posizionamento e differenzianti: cosa NON fa o fa meglio rispetto ai player esistenti (input per P02).'],
+      ['P01.5','Product Charter v1: consolato del blueprint in documento di riferimento per tutte le chat future.']],
+ done:'checklist Fase 1 del blueprint (visione, blueprint, pubblico/problemi) spuntata nel file.',
+ file:'P01/P01-visione-e-prodotto.md'},
+{id:'P02',cat:'strategia',phase:'Strategia · Fase 2',gate:'G1',title:'Ricerca di mercato e validazione',
+ obj:"Verificare che l'opportunità è reale e colmabile.",
+ inputs:'P01',
+ sub:[['P02.1','Mappa concorrenti: MyAnimeList, AniList, Anime-Planet, Simkl, Trakt (+ altri da verificare) — scheda per ciascuno.'],
+      ['P02.2','Matrice comparativa: funzionalità offerte vs gap/opportunità per ciascun competitor.'],
+      ['P02.3','Bisogni degli utenti: ricerca secondaria + ipotesi da testare (interviste/survey come piano, da eseguire in P09/P11).'],
+      ['P02.4','Opportunità e posizionamento: dove la piattaforma può vincere.'],
+      ['P02.5','Verdetto di validazione: go / no-go / go-condizionale, con condizioni scritte.']],
+ done:'verdetto registrato e motivato.',
+ file:'P02/P02-ricerca-e-validazione.md'},
+{id:'P03',cat:'tecnica',phase:'Tecnica · Fase 3',gate:'G2',title:'Fonti dati e licenze',
+ obj:'Strategia dati sostenibile (combustibile del catalogo, immagini, metadati).',
+ inputs:'P01, P02',
+ sub:[['P03.1','Inventario candidati: API catalogo anime (es. AniList, Jikan/MAL non ufficiale, Kitsu; TMDB per immagini/meta) — solo candidati, da verificare.'],
+      ['P03.2',"Confronto API: campi coperti, rate limit, costo, termini d'uso, affidabilità."],
+      ['P03.3','Policy immagini/cover: hosting proprio vs hotlink, diritti, CDN, costi.'],
+      ['P03.4','Verifica legale/licenze: ridistribuzione, attribuzione, limiti di scraping, privacy.'],
+      ['P03.5','Decisione: fonte primaria + fallback, stima costi, vincoli da portare in P07/P08.']],
+ done:'scelta documentata con licenze verificate.',
+ file:'P03/P03-fonti-dati-e-licenze.md'},
+{id:'P04',cat:'strategia',phase:'Strategia · Fase 1',gate:'G3',title:"Scope dell'MVP",
+ obj:'Bloccare cosa contiene la release 1.',
+ inputs:'blueprint (lista funzionalità MVP), P01, P02',
+ sub:[['P04.1','Inventario funzionalità dal blueprint (MVP + evoluzioni + espensioni).'],
+      ['P04.2',"Prioritizzazione MoSCoW (must/should/could/won't) con criteri (valore utente, costo, dipendenza dai dati)."],
+      ['P04.3','Definizione release 1: schermate, flussi, criterio di "fatto".'],
+      ['P04.4','Documento di scope bloccato (da riportare in P06, P07, P08).']],
+ done:'scope documento bloccato e riportato nei punti successivi.',
+ file:'P04/P04-scope-mvp.md'},
+{id:'P05',cat:'strategia',phase:'Strategia · Fase 1',gate:'G3',title:'Modello di business v1',
+ obj:'Primo modello di guadagno sostenibile, coerente con lo scope MVP.',
+ inputs:'P01, P04 (e blueprint §monetizzazione)',
+ sub:[['P05.1','Opzioni di revenue analizzate: premium, ads non invasive, partnership, affiliazioni, shop futuro.'],
+      ['P05.2',"Selezione funzioni premium: quali avanzate giustificano l'abbonamento (senza svuotare il free tier)."],
+      ['P05.3','Ipotesi di pricing e confine free/premium.'],
+      ['P05.4','Modello costi/sostenibilità: infra, immagini, moderazione vs revenue atteso.'],
+      ['P05.5','Documento modello business v1.']],
+ done:'modello v1 documentato e coerente con lo scope.',
+ file:'P05/P05-modello-business.md'},
+{id:'P06',cat:'design',phase:'Design · Fase 4',gate:'G4',title:'Progettazione UX/UI',
+ obj:"Architettura dell'app, wireframe, design system, prototipo interattivo.",
+ inputs:'P04 (scope), blueprint (navigazione: Home, Esplora, Ricerca, Libreria, Community, Profilo)',
+ sub:[['P06.1',"Architettura dell'informazione e navigazione (6 tab + gerarchie)."],
+      ['P06.2','Flussi utente: onboarding/preferenze iniziali, scoperta, tracking episodi, vote/reviews, post community.'],
+      ['P06.3','Wireframe low-fidelity per ogni schermata della release 1.'],
+      ['P06.4','Design system e identità visiva (componenti, tipografia, colori, tema adatto al contesto anime).'],
+      ['P06.5','Prototipo interattivo (Figma o strumento equivalente) + mini test di usabilità con utenti target.']],
+ done:'(blueprint) prototipo su Figma.',
+ file:'P06/P06-ux-ui.md'},
+{id:'P07',cat:'tecnica',phase:'Tecnica · Fase 5',gate:'G5',title:'Architettura tecnica',
+ obj:'Architettura documentata pronta al codice.',
+ inputs:'P03 (dati), P04 (scope), P06 (design), blueprint §architettura',
+ sub:[['P07.1','Requisiti funzionali/non-funzionali (scala, performance, costi, privacy).'],
+      ['P07.2','Decisione stack: React Native + Expo (dal blueprint), backend, database, hosting — opzioni e scelta motivata.'],
+      ['P07.3','Modello dati/schema DB: utenti, catalogo, progressi, voti, post/commenti.'],
+      ['P07.4','Design API: endpoint, autenticazione, sincronia community.'],
+      ['P07.5','Algoritmo di raccomandazione v1: preferenze iniziali, valutazioni/progresso, anime simili, utenti simili — specifica implementabile in P08.'],
+      ['P07.6','Moduli community + moderazione + anti-spoiler (base per MVP, avanzato per P12).'],
+      ['P07.7','Pannello amministratore: gestione catalogo, segnalazioni, statistiche.'],
+      ['P07.8','Infrastruttura, servizi esterni, costi, scalabilità.']],
+ done:'(blueprint) architettura documentata.',
+ file:'P07/P07-architettura.md'},
+{id:'P08',cat:'sviluppo',phase:'Sviluppo · Fase 6',title:'Sviluppo MVP',
+ obj:'Prima versione funzionante con le funzionalità must/should di P04.',
+ inputs:'P03, P04, P06, P07',
+ sub:[['P08.1','Setup progetto: repo, scaffold app Expo, scaffold backend, CI minimale.'],
+      ['P08.2','Backend core: auth/registrazione, profilo utente, sync catalogo dalla fonte dati (P03).'],
+      ['P08.3','App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi.'],
+      ['P08.4','Valutazioni/reviews + community base (discussioni e commenti).'],
+      ['P08.5','Integrazione raccomandazioni v1 (P07.5) + classifiche community.'],
+      ['P08.6','Integrazione finale, demo interna, build installabile.']],
+ done:'tutte le must of P04 funzionanti — MVP utilizzabile.',
+ file:'P08/P08-sviluppo-mvp.md'},
+{id:'P09',cat:'test',phase:'Test · Fase 7',gate:'G6',title:'Test e beta',
+ obj:'Versione stabile con feedback reali.',
+ inputs:'P08',
+ sub:[['P09.1','Piano di test: funzionali, regression, sicurezza/privacy.'],
+      ['P09.2','QA funzionale + tracker bug.'],
+      ['P09.3','Programma beta chiuso: reclutamento utenti reali (coerente con P02/P11 community plan).'],
+      ['P09.4','Analisi feedback e prioritizzazione.'],
+      ['P09.5','Fix, stabilizzazione, freeze versione.']],
+ done:'(blueprint) versione stabile.',
+ file:'P09/P09-test-e-beta.md'},
+{id:'P10',cat:'pubbl',phase:'Pubblicazione · Fase 8',ms:'M1',title:'Pubblicazione',
+ obj:'App su Google Play e App Store.',
+ inputs:'P09 (versione stabile), P05 (modello business da dichiarato in store)',
+ sub:[['P10.1','Account store e materiali: screenshot, descrizioni, icona, anteprima video.'],
+      ['P10.2','Policy e compliance: privacy policy, GDPR, regole moderazione, age rating.'],
+      ['P10.3','Pipeline build/release: build store, aggiornamenti OTA.'],
+      ['P10.4','Transizione beta→produzione + checklist di lancio.'],
+      ['P10.5','Lancio e monitoraggio settimana 1 (crash, rating, feedback).']],
+ done:'M1 — app sugli store.',
+ file:'P10/P10-pubblicazione.md'},
+{id:'P11',cat:'futuro',phase:'Futuro · Fase 9',ms:'M2',title:'Crescita e monetizzazione (continuo post-lancio)',
+ obj:'Utenti in crescita, community attiva, revenue attivo.',
+ inputs:'P10, P05, P02 (plan community)',
+ sub:[['P11.1','Canali di crescita: social, SEO, partnership servizi streaming, community anime online, influencer.'],
+      ['P11.2','Attivazione community: eventi, sfide, incentivi partecipazione (mitiga il rischio "community vuota").'],
+      ['P11.3','Lancio abbonamento premium (funzioni scelte in P05.2).'],
+      ['P11.4','Partnership e affiliazioni: outreach e agreement.'],
+      ['P11.5','Dashboard KPI + ciclo di iterazione (metriche: retention, DAU/MAU, conversione).']],
+ done:'M2 — crescita/revenue.',
+ file:'P11/P11-crescita-monetizzazione.md'},
+{id:'P12',cat:'futuro',phase:'Futuro · Fase 10',ms:'M3',title:'Espansione: ecosistema e shop ufficiale (lungo termine)',
+ obj:'Piattaforma completa che evolve in ecosistema (community, servizi, shop).',
+ inputs:'P11 (trazione), blueprint §evoluzioni/espensioni',
+ sub:[['P12.1','Feed social completo (stile Threads): discussioni per stagioni/episodi, personaggi e tematiche.'],
+      ['P12.2','Algoritmo avanzato: utenti simili, personalizzazioni, notifiche, statistiche approfondite.'],
+      ['P12.3','Eventi, sfide e attività community + moderazione anti-spoiler avanzata.'],
+      ['P12.4','Shop ufficiale: fattibilità licenze merchandise, fornitori, logistica, integrazioni.'],
+      ['P12.5','Collaborazioni brand/distributori, edizioni speciali, eventi online.']],
+ done:'M3 — ecosistema con shop ufficiale.',
+ file:'P12/P12-espansione-ecosistema-shop.md'}
+];
+
+function badgesFor(p){
+  let h='<span class="b">'+p.phase+'</span>';
+  if(p.gate) h+='<span class="b gate">◆ '+p.gate+'</span>';
+  if(p.ms) h+='<span class="b ms">🏆 '+p.ms+'</span>';
+  h+='<span class="b state">⬜ da avviare</span>';
+  return h;
+}
+
+function renderBoard(){
+  const g=document.getElementById('boardGrid');
+  POINTS.forEach(p=>{
+    const c=document.createElement('div');
+    c.className='pcard';
+    c.dataset.cat=p.cat;
+    c.innerHTML='<span class="pid">'+p.id+'</span><h3>'+p.title+'</h3><div class="pmeta">'+badgesFor(p)+'</div>';
+    c.addEventListener('click',()=>openModal(p));
+    g.appendChild(c);
+  });
+}
+
+function openModal(p){
+  const card=document.getElementById('modalCard');
+  card.style.setProperty('--cat',COLORS[p.cat]);
+  document.getElementById('mPid').textContent=p.id;
+  document.getElementById('mTitle').textContent=p.title;
+  document.getElementById('mBadges').innerHTML=badgesFor(p);
+  document.getElementById('mObj').innerHTML='<b>Obiettivo:</b> '+p.obj;
+  document.getElementById('mInputs').innerHTML='<b>Input:</b> '+p.inputs;
+  document.getElementById('mSubphases').innerHTML=p.sub.map(s=>'<li><b>'+s[0]+'</b>'+s[1]+'</li>').join('');
+  document.getElementById('mDone').textContent='✅ Done: '+p.done;
+  document.getElementById('mFile').textContent='📄 '+p.file;
+  document.getElementById('modalBackdrop').hidden=false;
+}
+function closeModal(){document.getElementById('modalBackdrop').hidden=true;}
+document.getElementById('mClose').addEventListener('click',closeModal);
+document.getElementById('modalBackdrop').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+const KEY='dash-fase1-v1';
+const items=Array.from(document.querySelectorAll('#miniCheck li'));
+let done=[];
+try{done=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){done=[];}
+function refresh(){
+  let n=0;
+  items.forEach(li=>{
+    const on=done.indexOf(li.dataset.k)!==-1;
+    li.classList.toggle('on',on);
+    li.querySelector('.box').textContent=on?'✅':'⬜';
+    if(on)n++;
+  });
+  const pct=Math.round(n/items.length*100);
+  document.getElementById('progBar').style.width=pct+'%';
+  document.getElementById('progLabel').textContent=pct+'% — '+n+'/'+items.length;
+}
+items.forEach(li=>li.addEventListener('click',()=>{
+  const k=li.dataset.k;
+  const i=done.indexOf(k);
+  if(i===-1) done.push(k); else done.splice(i,1);
+  try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}
+  refresh();
+}));
+
+renderBoard();
+refresh();
+</script>
+</body>
+</html>

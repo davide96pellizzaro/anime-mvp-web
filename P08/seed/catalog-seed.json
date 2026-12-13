@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "source": "seed-offline",
+    "note": "Seed demo P08.1 per sviluppo offline. ID sintetici (seed-XXX): vengono sostituiti con dati reali del sync AniList→MAL→Kitsu appena c'è availability di rete (P03 §6.4). cover_image_url=null finché il catalogo non viene sincronizzato (in prod le immagini si hotlinkano dalle CDN dei provider, mai hostate).",
+    "generated": "2026-12-13"
+  },
+  "anime": [
+    { "anilist_id": "seed-001", "mal_id": null, "title": "Cowboy Bebop", "title_romaji": "Cowboy Bebop", "description": "Caccia alle taglie nello spazio, jazz e malinconia.", "genres": ["Action", "Adventure", "Comedy", "Drama", "Sci-Fi"], "season": "fall", "year": 1998, "format": "TV", "status": "FINISHED", "average_score": 83, "popularity": 100000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-002", "mal_id": null, "title": "Steins;Gate", "title_romaji": "Steins;Gate", "description": "Esperimento di viaggio nel tempo con conseguenze catastroifiche.", "genres": ["Thriller", "Drama", "Comedy", "Sci-Fi"], "season": "spring", "year": 2011, "format": "TV", "status": "FINISHED", "average_score": 88, "popularity": 95000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-003", "mal_id": null, "title": "Fullmetal Alchemist: Brotherhood", "title_romaji": "Hagane no Renkinjutsushi", "description": "Fratelli alchimisti, la Pietra di filosofia e una cospirazione di Stato.", "genres": ["Action", "Adventure", "Drama", "Fantasy"], "season": "spring", "year": 2009, "format": "TV", "status": "FINISHED", "average_score": 91, "popularity": 130000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-004", "mal_id": null, "title": "Attack on Titan", "title_romaji": "Shingeki no Kyojin", "description": "Umanità dentro le mura contro i titani; misteri e rivelazioni.", "genres": ["Action", "Drama", "Fantasy"], "season": "spring", "year": 2013, "format": "TV", "status": "FINISHED", "average_score": 86, "popularity": 140000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-005", "mal_id": null, "title": "Death Note", "title_romaji": "Death Note", "description": "Uno studente trova un taccuino che uccide chi viene scritto.", "genres": ["Thriller", "Crime", "Supernatural"], "season": "fall", "year": 2006, "format": "TV", "status": "FINISHED", "average_score": 86, "popularity": 135000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-006", "mal_id": null, "title": "Vinland Saga", "title_romaji": "Vinland Saga", "description": "Vichinghi, vendetta e redenzione; arco di crescita da vendicatore a pacifista.", "genres": ["Action", "Adventure", "Drama", "History"], "season": "summer", "year": 2019, "format": "TV", "status": "FINISHED", "average_score": 86, "popularity": 80000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-007", "mal_id": null, "title": "Frieren — Beyond Journey's End", "title_romaji": "Sousou no Frieren", "description": "Elfa maghe dopo il completamento del viaggio: memoria e tempo.", "genres": ["Adventure", "Drama", "Fantasy"], "season": "fall", "year": 2023, "format": "TV", "status": "FINISHED", "average_score": 91, "popularity": 90000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-008", "mal_id": null, "title": "Demon Slayer", "title_romaji": "Kimetsu no Yaiba", "description": "Cacciatore di demoni, animazione monumentale, legami familiari.", "genres": ["Action", "Adventure", "Supernatural", "Shounen"], "season": "spring", "year": 2019, "format": "TV", "status": "FINISHED", "average_score": 84, "popularity": 150000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-009", "mal_id": null, "title": "Spy × Family", "title_romaji": "Spy Shounen", "description": "Falsa famiglia: spia, assassina e bambina telepatica.", "genres": ["Comedy", "Action", "Slice of Life"], "season": "spring", "year": 2022, "format": "TV", "status": "FINISHED", "average_score": 85, "popularity": 120000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-010", "mal_id": null, "title": "Made in Abyss", "title_romaji": "Made in Abyss", "description": "Discesa in un abisso monumentale; apparentemente tenero, poi horror.", "genres": ["Adventure", "Drama", "Fantasy", "Horror"], "season": "summer", "year": 2017, "format": "TV", "status": "FINISHED", "average_score": 87, "popularity": 75000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-011", "mal_id": null, "title": "One Punch Man", "title_romaji": "One Punch-Man", "description": "Eroe troppo forte; satira del genere e action show.", "genres": ["Action", "Comedy", "Supernatural"], "season": "fall", "year": 2015, "format": "TV", "status": "FINISHED", "average_score": 85, "popularity": 130000, "cover_image_url": null, "relations": [] },
+    { "anilist_id": "seed-012", "mal_id": null, "title": "Re:Zero — Starting Life in Another World", "title_romaji": "Re:Zero kara Hajimeru Isekai Seikatsu", "description": "Isekai e ritorno dalla morte; peso psicologico e conseguenze.", "genres": ["Drama", "Fantasy", "Thriller"], "season": "spring", "year": 2016, "format": "TV", "status": "FINISHED", "average_score": 85, "popularity": 95000, "cover_image_url": null, "relations": [] }
+  ],
+  "provider_recommendations": {
+    "seed-001": ["seed-002", "seed-006"],
+    "seed-003": ["seed-004", "seed-010"],
+    "seed-007": ["seed-006", "seed-012"],
+    "seed-008": ["seed-011", "seed-004"]
+  }
+}

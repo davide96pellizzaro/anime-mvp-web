@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo navigabile — Anime Platform (P06.5)</title>
+<style>
+/* ===== Design tokens §5.3 (dark-first "Tokyo Night") ===== */
+:root{
+  --bg-base:#0F111A; --bg-surface:#1A1E2B; --bg-elevated:#242938;
+  --text-primary:#F2F4F8; --text-secondary:#9AA3B5; --text-muted:#6B7385;
+  --accent:#FF6B81; --accent-text:#FF8FA0; --accent2:#6C5CE7;
+  --success:#34D399; --warning:#F5B84B; --danger:#EF4444;
+  --border:#2A2F3D;
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+  --font-display:"Space Grotesk",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#060811;color:var(--text-primary);font-family:var(--font-body);font-size:16px;line-height:1.5}
+.app-shell{display:flex;gap:20px;justify-content:center;padding:20px;flex-wrap:wrap}
+/* ===== Phone frame ===== */
+.phone{width:380px;height:780px;background:var(--bg-base);border:1px solid var(--border);border-radius:24px;display:flex;flex-direction:column;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.proto-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0B0D16;border-bottom:1px solid var(--border);font-size:12px;color:var(--text-secondary)}
+.proto-bar button{background:none;border:1px solid var(--border);color:var(--text-secondary);border-radius:var(--r-pill);padding:4px 10px;font-size:12px;cursor:pointer}
+.proto-bar button:hover{color:var(--text-primary);border-color:var(--accent)}
+.screen{flex:1;overflow-y:auto;padding:16px 16px 8px;display:none;scrollbar-width:thin}
+.screen.active{display:block}
+h1{font-family:var(--font-display);font-size:24px;font-weight:600;margin-bottom:12px}
+h2{font-family:var(--font-display);font-size:18px;font-weight:600;margin:16px 0 8px}
+.muted{color:var(--text-muted);font-size:12px}
+.secondary{color:var(--text-secondary);font-size:14px}
+.section{margin-bottom:20px}
+.section-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.section-head h2{margin:0}
+.link{color:var(--accent-text);font-size:14px;cursor:pointer;text-decoration:none;background:none;border:none;font-family:var(--font-body)}
+/* ===== Componenti (§5.6) ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;border-radius:var(--r-pill);padding:10px 18px;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font-body);min-height:44px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:hover{background:#ff7f92}
+.btn.secondary{background:none;border:1px solid var(--border);color:var(--text-primary)}
+.btn.ghost{background:none;color:var(--text-secondary);min-height:36px;padding:6px 10px}
+.btn.danger{background:var(--danger);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:13px}
+.chip{display:inline-block;border:1px solid var(--border);border-radius:var(--r-pill);padding:6px 12px;font-size:13px;color:var(--text-secondary);cursor:pointer;margin:0 6px 6px 0;background:none;font-family:var(--font-body)}
+.chip.selected{background:var(--accent);border-color:var(--accent);color:#fff}
+.badge{display:inline-block;border-radius:var(--r-pill);padding:2px 8px;font-size:11px;font-weight:500}
+.badge.planned{background:var(--accent2);color:#fff}
+.badge.ongoing{background:var(--accent);color:#fff}
+.badge.done{background:var(--success);color:#06281c}
+.card{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-md);padding:12px;margin-bottom:10px;cursor:pointer}
+.card:hover{border-color:var(--accent)}
+.row{display:flex;gap:12px;align-items:center}
+.cover{width:56px;height:84px;border-radius:var(--r-sm);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;color:#fff;font-size:14px}
+.cover.big{width:120px;height:180px;font-size:20px}
+.cover.ph{background:linear-gradient(135deg,#2A2F3D,#1A1E2B);border:1px dashed var(--border)}
+.progress{height:6px;background:var(--bg-elevated);border-radius:var(--r-pill);overflow:hidden;margin-top:6px}
+.progress .fill{height:100%;background:var(--accent);border-radius:var(--r-pill)}
+.score{color:var(--warning);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+/* Spoiler block (§5.6) */
+.spoiler-block{background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-md);padding:12px;margin:10px 0;position:relative}
+.spoiler-block .hint{display:flex;align-items:center;gap:8px;color:var(--text-secondary);font-size:13px}
+.spoiler-block .content{display:none;margin-top:8px;color:var(--text-primary)}
+.spoiler-block.revealed .content{display:block}
+.spoiler-block.revealed .hint .reveal-label{display:none}
+.stripe{background:repeating-linear-gradient(45deg,rgba(239,68,68,.15) 0 8px,transparent 8px 16px);border-radius:var(--r-sm);padding:8px;margin-top:8px;font-size:13px;color:var(--text-secondary)}
+/* Tab bar (§5.6) */
+.tabbar{display:flex;border-top:1px solid var(--border);background:var(--bg-surface);padding:6px 4px 10px}
+.tabbar button{flex:1;background:none;border:none;color:var(--text-muted);font-size:11px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--font-body);position:relative}
+.tabbar button .icon{font-size:18px;line-height:1}
+.tabbar button.active{color:var(--accent-text)}
+.tabbar button .dot{position:absolute;top:2px;right:calc(50% - 14px);width:6px;height:6px;border-radius:50%;background:var(--accent)}
+/* Toast + dialog */
+.toast{position:absolute;bottom:70px;left:50%;transform:translateX(-50%);background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-md);padding:10px 14px;font-size:13px;display:none;align-items:center;gap:10px;z-index:50;max-width:90%}
+.toast.show{display:flex}
+.toast button{background:none;border:none;color:var(--accent-text);cursor:pointer;font-size:13px;font-family:var(--font-body)}
+.dialog-scrim{position:absolute;inset:0;background:rgba(6,8,17,.7);display:none;align-items:center;justify-content:center;z-index:60}
+.dialog-scrim.show{display:flex}
+.dialog{background:var(--bg-elevated);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;max-width:300px;width:90%}
+.dialog p{font-size:14px;margin-bottom:14px;color:var(--text-secondary)}
+.dialog .actions{display:flex;gap:8px;justify-content:flex-end}
+/* Sheet (filtri / voto) */
+.sheet-scrim{position:absolute;inset:0;background:rgba(6,8,17,.6);display:none;align-items:flex-end;z-index:55}
+.sheet-scrim.show{display:flex}
+.sheet{background:var(--bg-elevated);border-top:1px solid var(--border);border-radius:var(--r-lg) var(--r-lg) 0 0;padding:16px;width:100%}
+.sheet .handle{width:40px;height:4px;background:var(--border);border-radius:var(--r-pill);margin:0 auto 12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--text-muted);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;background:var(--bg-base);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-primary);padding:10px;font-size:14px;font-family:var(--font-body)}
+.field textarea{resize:vertical;min-height:70px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+/* Onboarding step indicator */
+.steps{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.steps .dot{width:8px;height:8px;border-radius:50%;background:var(--border)}
+.steps .dot.on{background:var(--accent)}
+/* Side panel (test kit + eventi) */
+.side{width:340px;max-height:780px;overflow-y:auto;background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px;font-size:13px}
+.side h3{font-family:var(--font-display);font-size:16px;margin-bottom:8px}
+.side .task{border:1px solid var(--border);border-radius:var(--r-md);padding:10px;margin-bottom:8px}
+.side .task.done{border-color:var(--success)}
+.side .task label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.side .task .meta{font-size:11px;color:var(--text-muted);margin-top:4px}
+.side textarea{width:100%;background:var(--bg-base);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-primary);padding:8px;font-size:12px;font-family:var(--font-body);min-height:60px}
+.side .events{font-size:11px;color:var(--text-secondary);margin-top:6px;max-height:140px;overflow-y:auto}
+.side .events div{padding:2px 0;border-bottom:1px dotted var(--border)}
+.notice{background:rgba(245,184,75,.1);border:1px solid var(--warning);border-radius:var(--r-md);padding:10px;font-size:12px;color:var(--text-secondary);margin-bottom:12px}
+/* S9 panel (web) */
+.web-panel{position:fixed;inset:0;background:var(--bg-base);z-index:100;display:none;overflow-y:auto;padding:32px}
+.web-panel.show{display:block}
+.web-panel .inner{max-width:900px;margin:0 auto}
+.report-card{background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-md);padding:16px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.report-card .actions{display:flex;gap:8px}
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+<!-- ================= PHONE ================= -->
+<div class="phone" id="phone">
+  <div class="proto-bar">
+    <span>Prototipo P06.5 — dati demo inventati · cover = placeholder (hotlink P03)</span>
+    <button id="btn-s9">S9 Moderazione</button>
+  </div>
+
+  <!-- ===== S1 Onboarding ===== -->
+  <section class="screen" data-screen="s1">
+    <div id="onb-a">
+      <div style="text-align:center;padding:24px 0 16px">
+        <div style="font-family:var(--font-display);font-size:32px;font-weight:700;color:var(--accent-text)">Anime&nbsp;Platform</div>
+        <p class="secondary" style="margin-top:6px">Scopri, segui e discuti anime con la community</p>
+      </div>
+      <div class="field"><label>Email</label><input type="email" id="ob-email" placeholder="tu@email.it"></div>
+      <div class="field"><label>Password</label><input type="password" id="ob-pass" placeholder="••••••••"></div>
+      <p class="muted" id="ob-error" style="display:none;color:var(--danger)">Email non valida — riprova.</p>
+      <button class="btn primary" style="width:100%;margin-top:8px" onclick="onbStep(2)">Crea account</button>
+      <button class="link" style="display:block;margin:12px auto 0" onclick="onbStep(2)">Hai già un account? Accedi</button>
+      <div class="steps"><span class="dot on"></span><span class="dot"></span><span class="dot"></span></div>
+      <p class="muted" style="text-align:center">step 1/3</p>
+    </div>
+    <div id="onb-b" style="display:none">
+      <h2>Le tue preferenze <span class="muted">(step 2/3)</span></h2>
+      <p class="secondary" style="margin-bottom:8px">Scegli fino a <span id="ob-count">0</span>/5 generi:</p>
+      <div id="ob-genres"></div>
+      <div class="field" style="margin-top:12px"><label>Titoli preferiti (opzionale)</label><input placeholder="Cerca titolo…"></div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn secondary" onclick="finishOnboarding(true)">Salta per ora</button>
+        <button class="btn primary" id="ob-continue" disabled onclick="onbStep(3)">Continua</button>
+      </div>
+      <div class="steps"><span class="dot on"></span><span class="dot on"></span><span class="dot"></span></div>
+      <p class="muted" style="text-align:center">step 2/3</p>
+    </div>
+    <div id="onb-c" style="display:none">
+      <h2>Qualcosa per te</h2>
+      <p class="secondary">Le prime raccomandazioni (F8) si basano sulle tue preferenze:</p>
+      <div id="ob-preview" class="section"></div>
+      <button class="btn primary" style="width:100%" onclick="finishOnboarding(false)">Inizia</button>
+      <div class="steps"><span class="dot on"></span><span class="dot on"></span><span class="dot on"></span></div>
+      <p class="muted" style="text-align:center">step 3/3</p>
+    </div>
+  </section>
+
+  <!-- ===== S2 Home ===== -->
+  <section class="screen" data-screen="s2">
+    <h1>Ciao, Giulia 👋</h1>
+    <div class="section">
+      <div class="section-head"><h2>Per te</h2><span class="muted">F8 · chip di trasparenza</span></div>
+      <div id="home-for-you"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>Nuove della stagione</h2><span class="muted">Winter 2026</span></div>
+      <div id="home-season"></div>
+    </div>
+    <div class="section">
+      <div class="section-head"><h2>Dalla community</h2></div>
+      <div class="card" onclick="go('s7')">💬 2 nuovi commenti su <b>Neon Koi</b> — tocca per aprire il thread</div>
+    </div>
+    <button class="link" onclick="go('s6')">La tua libreria →</button>
+  </section>
+
+  <!-- ===== S3 Esplora ===== -->
+  <section class="screen" data-screen="s3">
+    <h1>Esplora</h1>
+    <div class="section" id="explore-chips"></div>
+    <div class="section-head"><h2>Catalogo</h2><select id="explore-sort" style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text-primary);padding:4px 8px;font-size:12px"><option>Popolarità</option><option>Score</option><option>Titolo</option></select></div>
+    <div id="explore-list"></div>
+    <h2>Classifiche community <span class="muted">(Should F9)</span></h2>
+    <div id="explore-rank"></div>
+  </section>
+
+  <!-- ===== S4 Ricerca ===== -->
+  <section class="screen" data-screen="s4">
+    <h1>Ricerca</h1>
+    <div class="field"><input id="search-input" placeholder="Cerca romaji, titolo english/native…" oninput="renderSearch()"></div>
+    <p class="muted" style="margin-bottom:8px">RICERCA RECENTI: <span class="link" onclick="document.getElementById('search-input').value='Neon';renderSearch()">Neon</span> · <span class="link" onclick="document.getElementById('search-input').value='Koi';renderSearch()">Koi</span></p>
+    <button class="btn secondary sm" onclick="openFilterSheet()">Filtri avanzati ▾</button>
+    <div class="section" style="margin-top:12px"><h2>Risultati</h2><div id="search-results"></div></div>
+  </section>
+
+  <!-- ===== S5 Dettaglio (hub) ===== -->
+  <section class="screen" data-screen="s5">
+    <button class="btn ghost" onclick="back()">‹ Indietro</button>
+    <div id="detail-body"></div>
+  </section>
+
+  <!-- ===== S6 Libreria ===== -->
+  <section class="screen" data-screen="s6">
+    <div class="section-head"><h1>Libreria</h1><span class="badge ongoing" id="lib-badge">0 in corso</span></div>
+    <div id="lib-tabs" style="margin-bottom:12px"></div>
+    <div id="lib-list"></div>
+  </section>
+
+  <!-- ===== S7 Community ===== -->
+  <section class="screen" data-screen="s7">
+    <h1>Community</h1>
+    <div id="comm-list"></div>
+    <div id="comm-thread" style="display:none"></div>
+  </section>
+
+  <!-- ===== S8 Profilo ===== -->
+  <section class="screen" data-screen="s8">
+    <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+      <div class="cover ph" style="width:48px;height:48px;border-radius:50%;font-size:16px">G</div>
+      <div><b>Giulia</b><div class="muted" id="profile-stats"></div></div>
+    </div>
+    <h2>I miei voti e recensioni</h2>
+    <div id="profile-votes"></div>
+    <h2>Impostazioni</h2>
+    <div class="card" style="cursor:default"><div class="row" style="justify-content:space-between"><span class="secondary">Lingua</span><span>Italiano 🇮🇹 (A3)</span></div></div>
+    <div class="card" style="cursor:default"><div class="row" style="justify-content:space-between"><span class="secondary">Notifiche</span><span class="muted">(Could A5 — fuori release 1)</span></div></div>
+    <button class="btn secondary" style="width:100%;margin-top:12px" onclick="logout()">Esci</button>
+    <p class="muted" style="margin-top:8px;text-align:center">Nessuna sezione premium in release 1 (scope free)</p>
+  </section>
+
+  <!-- Toast / dialog / sheet -->
+  <div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-undo" style="display:none">Annulla</button></div>
+  <div class="dialog-scrim" id="dialog"><div class="dialog"><p id="dialog-msg"></p><div class="actions"><button class="btn secondary sm" onclick="closeDialog(false)">Annulla</button><button class="btn danger sm" onclick="closeDialog(true)">Conferma</button></div></div></div>
+  <div class="sheet-scrim" id="sheet"><div class="sheet" id="sheet-body"><div class="handle"></div><div id="sheet-content"></div></div></div>
+
+  <!-- Tab bar (§2.1: 6 tab) -->
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="s2" class="active"><span class="icon">⌂</span>Home</button>
+    <button data-tab="s3"><span class="icon">🧭</span>Esplora</button>
+    <button data-tab="s4"><span class="icon">⌕</span>Cerca</button>
+    <button data-tab="s6"><span class="icon">📚</span>Libreria<span class="dot" id="tab-dot" style="display:none"></span></button>
+    <button data-tab="s7"><span class="icon">💬</span>Community</button>
+    <button data-tab="s8"><span class="icon">👤</span>Profilo</button>
+  </nav>
+</div>
+
+<!-- ================= SIDE PANEL: mini test kit + eventi T3 ================= -->
+<aside class="side">
+  <h3>Mini test di usabilità (kit)</h3>
+  <div class="notice"><b>Labeling onesto:</b> questo walkthrough è condotto dal team di design su personas simulate (Giulia/Marco/Sara) — <b>non</b> sostituisce il test con utenti target reali. Il test con utenti reali resta condizione aperta per la conferma finale di G4 (pattern C1–C5 di P02).</div>
+  <div id="task-list"></div>
+  <textarea id="test-notes" placeholder="Note del moderatore…"></textarea>
+  <p class="muted" style="margin-top:6px" id="test-progress"></p>
+  <h3 style="margin-top:16px">Eventi analytics (T3 baseline)</h3>
+  <div class="events" id="event-log"></div>
+  <button class="btn ghost sm" style="margin-top:8px" onclick="resetPrototype()">↺ Reset prototipo</button>
+  <p class="muted" style="margin-top:12px">Prototipo = strumento equivalente di Figma (decisione D4, §7 del documento P06). Dati demo inventati; nessuna API reale collegata.</p>
+</aside>
+
+<!-- ================= S9 Pannello moderazione (web) ================= -->
+<div class="web-panel" id="webpanel">
+  <div class="inner">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h1>Moderazione — coda segnalazioni <span class="muted">(S9 · web · ristretto)</span></h1>
+      <button class="btn secondary sm" onclick="document.getElementById('webpanel').classList.remove('show')">Chiudi ✕</button>
+    </div>
+    <p class="secondary" style="margin-bottom:12px">Filtro: [tutte ▾] [da gestire] [risolte] · moderazione minima (A2); gestione catalogo e statistiche admin differite (D8).</p>
+    <div id="queue"></div>
+  </div>
+</div>
+
+<script>
+/* ================= STATE ================= */
+const ANIME=[
+ {id:'a1',title:'Lumen Arc',format:'TV',eps:12,status:'In uscita',season:'Winter 2026',score:8.4,genres:['Azione','Fantasy'],color:'#FF6B81',synopsis:'Una cartografa scopre una mappa luminosa che ridisegna il mondo ogni notte.'},
+ {id:'a2',title:'Paper Lanterns',format:'TV',eps:24,status:'In uscita',season:'Winter 2026',score:7.9,genres:['Slice of life','Romance'],color:'#6C5CE7',synopsis:'Ninni lantern makers in a mountain town keep an old promise alive.'},
+ {id:'a3',title:'Glass Harbor',format:'Movie',eps:1,status:'Completo',season:'Fall 2025',score:8.1,genres:['Drama'],color:'#34D399',synopsis:'A lighthouse keeper and a stowaway cross a glass sea.'},
+ {id:'a4',title:'Neon Koi',format:'TV',eps:13,status:'In uscita',season:'Winter 2026',score:7.6,genres:['Action','Sci-fi'],color:'#F5B84B',synopsis:'Street racer e koi cyber custodiscono l\u2019ultimo canale di Neo-Venezia.'},
+ {id:'a5',title:'Salt & Starlight',format:'TV',eps:12,status:'Completo',season:'Spring 2025',score:8.8,genres:['Fantasy','Adventure'],color:'#EF4444',synopsis:'Two sisters sail the salt sea following the starlight ferry.'},
+ {id:'a6',title:'Vantablack',format:'TV',eps:24,status:'In uscita',season:'Winter 2026',score:7.2,genres:['Thriller'],color:'#2A2F3D',synopsis:'A painter discovers that darkness can be stolen.'}
+];
+const GENRES=['Azione','Commedia','Romance','Fantasy','Slice of life','Sci-fi','Drama','Thriller','Avventura'];
+let state={
+  prefs:[],library:{},votes:{},reviews:{},reports:[],
+  threads:{a1:[{author:'Marco',vote:9,text:'Ep. 6 — la cinematografia del finale di stagione.',spoiler:false},
+               {author:'Sara',text:'La scena della lanterna… non spoilero ma PIANO.',spoiler:true,hidden:'…e il vero tradimento arriva all\u2019ep. 10.'}],
+         a4:[{author:'Giulia',vote:8,text:'Chiama i fan questo arco!',spoiler:false}]},
+  libTab:'corso',recentSearch:['Neon','Koi']
+};
+// seed library
+state.library={a1:{status:'corso',watched:6},a2:{status:'da-vedere'},a3:{status:'visti'}};
+state.votes={a1:9,a5:10};
+state.reviews={a1:'Capolavoro stagionale, la mappa-notte è poesia.'};
+
+/* ================= HELPERS ================= */
+const $=id=>document.getElementById(id);
+function logEvent(name,props){const e={t:new Date().toLocaleTimeString('it-IT'),name,props:props||{}};state.events=state.events||[];state.events.push(e);renderEvents();console.log('[T3]',name,props);}
+function renderEvents(){$('event-log').innerHTML=(state.events||[]).slice(-20).map(e=>`<div><b>${e.name}</b> ${JSON.stringify(e.props)} — ${e.t}</div>`).join('')||'<div class="muted">Nessun evento ancora.</div>';}
+function toast(msg,undo){$('toast-msg').textContent=msg;$('toast-undo').style.display=undo?'inline':'none';$('toast').classList.add('show');clearTimeout(window._tt);window._tt=setTimeout(()=>$('toast').classList.remove('show'),3000);$('toast-undo').onclick=()=>{$('toast').classList.remove('show');if(undo)undo();};}
+function confirmDialog(msg){return new Promise(res=>{window._dialogRes=res;$('dialog-msg').textContent=msg;$('dialog').classList.add('show');});}
+function closeDialog(ok){$('dialog').classList.remove('show');window._dialogRes&&window._dialogRes(ok);}
+function openSheet(html){$('sheet-content').innerHTML=html;$('sheet').classList.add('show');}
+function closeSheet(){$('sheet').classList.remove('show');}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet();});
+function coverHtml(a,big){const ph=`background:linear-gradient(135deg,${a.color}33,#1A1E2B)`;return `<div class="cover ${big?'big':''} ph" style="${ph}">${a.title.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>`;}
+function badgeHtml(status){const map={'da-vedere':['planned','Da vedere'],'corso':['ongoing','In corso'],'visti':['done','Visti']};const m=map[status];return `<span class="badge ${m[0]}">${m[1]}</span>`;}
+function animeCard(a,extra){return `<div class="card" onclick="openDetail('${a.id}')"><div class="row">${coverHtml(a)}<div style="flex:1;min-width:0"><b>${a.title}</b> <span class="score">★ ${a.score}</span><div class="secondary" style="font-size:12px">${a.format} · ${a.eps} ep · ${a.status}</div>${extra||''}</div></div></div>`;}
+
+/* ================= NAVIGATION ================= */
+let backStack=[];
+function go(screen){backStack.push(currentScreen);document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===screen));document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('active',b.dataset.tab===screen));currentScreen=screen;if(screen==='s5')renderDetail();if(screen==='s6')renderLibrary();if(screen==='s7')renderCommunity();if(screen==='s8')renderProfile();if(screen==='s3')renderExplore();if(screen==='s4')renderSearch();}
+let currentScreen='s2';
+function back(){const prev=backStack.pop()||'s2';document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===prev));currentScreen=prev;}
+document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+
+/* ================= S1 ONBOARDING ================= */
+function onbStep(n){
+  if(n===2){const em=$('ob-email').value;if(em&&!/^[^@]+@[^@]+\.[^@]+$/.test(em)){$('ob-error').style.display='block';return;}$('ob-error').style.display='none';$('onb-a').style.display='none';$('onb-b').style.display='block';logEvent('onboarding_step',{step:2});renderGenreChips();}
+  if(n===3){$('onb-b').style.display='none';$('onb-c').style.display='block';const picks=ANIME.slice(0,3);$('ob-preview').innerHTML=picks.map(a=>animeCard(a,`<div class="muted">Perché: genere ${state.prefs[0]||'simili'} ai tuoi gusti</div>`)).join('');logEvent('onboarding_preview_shown',{});}
+}
+function renderGenreChips(){const box=$('ob-genres');box.innerHTML=GENRES.map(g=>`<button class="chip" onclick="toggleGenre(this,'${g}')">${g}</button>`).join('');}
+function toggleGenre(el,g){if(state.prefs.includes(g)){state.prefs=state.prefs.filter(x=>x!==g);}else{if(state.prefs.length>=5){toast('Max 5 generi (input algoritmo v1)');return;}state.prefs.push(g);el.classList.add('selected');}
+ $('ob-count').textContent=state.prefs.length;$('ob-continue').disabled=state.prefs.length===0;logEvent('prefs_update',{count:state.prefs.length});}
+function finishOnboarding(skipped){logEvent('onboarding_completed',{skipped,prefs:state.prefs.length});go('s2');}
+function logout(){logEvent('logout',{});backStack=[];document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen==='s1'));currentScreen='s1';$('onb-a').style.display='block';$('onb-b').style.display='none';$('onb-c').style.display='none';}
+
+/* ================= S2 HOME ================= */
+function renderHome(){
+  const forYou=ANIME.filter(a=>['a4','a6','a2'].includes(a.id));
+  $('home-for-you').innerHTML=forYou.map(a=>animeCard(a,`<div class="muted">Perché hai visto ${state.votes.a1?'Lumen Arc':'un titolo simile'} · ${a.genres[0]}</div>`)).join('');
+  $('home-season').innerHTML=ANIME.filter(a=>a.season==='Winter 2026').slice(0,3).map(a=>animeCard(a)).join('');
+}
+
+/* ================= S3 ESPLORA ================= */
+let exploreFilters={season:'Winter 2026',format:'Tutti',status:'Tutti',genre:'Tutti'};
+function renderExplore(){
+  const chips=['season','format','status','genre'];
+  const opts={season:['Winter 2026','Tutte'],format:['TV','Movie','Tutti'],status:['In uscita','Completo','Tutti'],genre:['Azione','Fantasy','Tutti']};
+  $('explore-chips').innerHTML=chips.map(k=>opts[k].map(o=>`<button class="chip ${exploreFilters[k]===o?'selected':''}" onclick="setExploreFilter('${k}','${o}')">${k==='season'?'Stagione':k==='format'?'Format':k==='status'?'Status':'Genere'}: ${o}</button>`).join('')).join('');
+  let list=ANIME.filter(a=>(exploreFilters.season==='Tutte'||a.season===exploreFilters.season)&&(exploreFilters.format==='Tutti'||a.format===exploreFilters.format)&&(exploreFilters.status==='Tutti'||a.status===exploreFilters.status)&&(exploreFilters.genre==='Tutti'||a.genres.includes(exploreFilters.genre)));
+  const sort=$('explore-sort').value;
+  if(sort==='Score')list.sort((x,y)=>y.score-x.score);if(sort==='Titolo')list.sort((x,y)=>x.title.localeCompare(y.title));
+  $('explore-list').innerHTML=list.length?list.map(a=>animeCard(a)).join(''):`<div class="card" style="cursor:default"><b>Nessun risultato</b><div class="secondary" style="font-size:13px;margin-top:4px">Allenta i filtri — intanto ecco i titoli popolari:</div></div>`+ANIME.slice(0,2).map(a=>animeCard(a)).join('');
+  $('explore-rank').innerHTML=[['Salt & Starlight',9.1],['Lumen Arc',8.4],['Glass Harbor',8.1]].map((r,i)=>`<div class="card" style="cursor:default;padding:8px 12px;margin-bottom:6px">${i+1}. ${r[0]} <span class="score" style="float:right">${r[1]}</span></div>`).join('');
+}
+function setExploreFilter(k,v){exploreFilters[k]=v;renderExplore();logEvent('filter_apply',{[k]:v});}
+$('explore-sort').onchange=()=>renderExplore();
+
+/* ================= S4 RICERCA ================= */
+let searchFilters={genre:'Tutti',status:'Tutti',scoreMin:0};
+function renderSearch(){
+  const q=$('search-input').value.trim().toLowerCase();
+  let list=ANIME.filter(a=>(!q||a.title.toLowerCase().includes(q))&&(searchFilters.genre==='Tutti'||a.genres.includes(searchFilters.genre))&&(searchFilters.status==='Tutti'||a.status===searchFilters.status)&&a.score>=searchFilters.scoreMin);
+  $('search-results').innerHTML=list.length?list.map(a=>animeCard(a)).join(''):`<div class="card" style="cursor:default"><b>Nessuna corrispondenza</b><div class="secondary" style="font-size:13px">Suggerimenti: titoli simili o allenta i filtri.</div></div>`;
+  if(q)logEvent('search_query',{q});
+}
+function openFilterSheet(){openSheet(`<h2 style="margin-bottom:12px">Filtri avanzati</h2>
+ <div class="field"><label>Genere</label><select id="f-genre">${['Tutti','Azione','Fantasy','Drama','Sci-fi'].map(g=>`<option ${searchFilters.genre===g?'selected':''}>${g}</option>`).join('')}</select></div>
+ <div class="field"><label>Status</label><select id="f-status">${['Tutti','In uscita','Completo'].map(s=>`<option ${searchFilters.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div class="field"><label>Score minimo</label><input type="number" id="f-score" min="0" max="10" value="${searchFilters.scoreMin}"></div>
+ <div style="display:flex;gap:8px"><button class="btn secondary sm" onclick="resetFilters()">Reset</button><button class="btn primary sm" onclick="applyFilters()">Applica</button></div>`);}
+function resetFilters(){searchFilters={genre:'Tutti',status:'Tutti',scoreMin:0};closeSheet();renderSearch();}
+function applyFilters(){searchFilters={genre:$('f-genre').value,status:$('f-status').value,scoreMin:+$('f-score').value||0};closeSheet();renderSearch();logEvent('filter_apply',{...searchFilters});}
+
+/* ================= S5 DETTAGLIO ================= */
+function openDetail(id){state.detailId=id;go('s5');}
+function renderDetail(){
+  const a=ANIME.find(x=>x.id===state.detailId)||ANIME[0];
+  const lib=state.library[a.id];
+  const myVote=state.votes[a.id];
+  const cta= !lib?`<button class="btn primary" style="width:100%" onclick="addToLibrary('${a.id}')">Aggiungi a libreria</button>`
+    : lib.status==='da-vedere'?`<button class="btn primary" style="width:100%" onclick="startTracking('${a.id}')">Inizia a tracciare episodi</button>`
+    : lib.status==='corso'?`<button class="btn primary" style="width:100%" onclick="trackEpisode('${a.id}')">+1 episodio (viste ${lib.watched}/${a.eps})</button>`
+    : `<button class="btn primary" style="width:100%" onclick="markUnseen('${a.id}')">Segna come da vedere</button>`;
+  $('detail-body').innerHTML=`
+   <div style="display:flex;gap:16px;margin:12px 0">${coverHtml(a,true)}<div style="flex:1">
+     <h1 style="margin-bottom:4px">${a.title}</h1>
+     <div class="secondary" style="font-size:13px">${a.format} · ${a.eps} ep · ${a.season} · ${a.status}</div>
+     <div class="secondary" style="font-size:13px;margin-top:4px">Generi: ${a.genres.join(', ')}</div>
+     <div style="margin-top:8px"><span class="score">★ ${a.score} <span class="muted" style="font-weight:400">sorgente</span></span> &nbsp; <span class="secondary">tuo voto: <b>${myVote||'—'}</b></span></div>
+     ${lib?badgeHtml(lib.status):''}
+   </div></div>
+   ${cta}
+   <div style="display:flex;gap:8px;margin-top:8px">
+     <button class="btn secondary sm" onclick="openVoteSheet('${a.id}')">Vota / recensisci</button>
+     <button class="btn secondary sm" onclick="go('s7')">Discussione →</button>
+   </div>
+   <div class="section" style="margin-top:16px"><h2>Trama</h2><p class="secondary" style="font-size:14px">${a.synopsis} <span class="link" onclick="this.parentElement.innerHTML=animateExpand()">espandi ▾</span></p></div>
+   <div class="section"><h2>Relazioni</h2><p class="secondary" style="font-size:13px">Sequel: <span class="link" onclick="openDetail('a4')">Neon Koi</span> · Prequel: <span class="link" onclick="openDetail('a3')">Glass Harbor</span></p></div>
+   <div class="section"><h2>Dove vederlo</h2><div class="card" style="cursor:default"><div class="secondary" style="font-size:13px">🔗 <b>Link esterno — apre il servizio del partner</b><div class="muted" style="margin-top:4px">Nessun player in-app (W12, confine permanente). Link user-provided + curation stagionale (P03).</div></div></div>`;
+}
+function animateExpand(){return 'Una cartografa del nord scopre che la sua mappa cambia ogni notte: ogni regione disegnata al tramonto diventa territorio novo all\u2019alba. Tra sagre di lanterne e mari di vetro, Ilaria deve decidere se restaurare il confine cancellato o lasciare che il mondo si riscriva. (testo demo)';}
+function addToLibrary(id){state.library[id]={status:'da-vedere'};logEvent('add_to_library',{id});toast('Aggiunto alla libreria · Da vedere');updateBadge();renderDetail();}
+function startTracking(id){state.library[id].status='corso';logEvent('tracking_start',{id});toast('Tracciamento iniziato — segna il primo episodio');renderDetail();}
+function trackEpisode(id){const a=ANIME.find(x=>x.id===id);const lib=state.library[id];if(lib.watched>=a.eps){toast(`Ep. ${a.eps}/${a.eps} — hai visto tutto!`);return;}lib.watched++;logEvent('episode_track',{id,ep:lib.watched});toast(`Ep. ${lib.watched}/${a.eps} marcato`,()=>{lib.watched--;logEvent('episode_track_undo',{id});renderDetail();updateBadge();});renderDetail();updateBadge();}
+function markUnseen(id){state.library[id]={status:'da-vedere',watched:0};logEvent('library_reset',{id});renderDetail();updateBadge();}
+function updateBadge(){const n=Object.values(state.library).filter(l=>l.status==='corso').length;$('lib-badge').textContent=`${n} in corso`;$('tab-dot').style.display=n?'inline':'none';}
+
+/* Vote sheet */
+function openVoteSheet(id){const a=ANIME.find(x=>x.id===id);openSheet(`<h2 style="margin-bottom:12px">Vota "${a.title}"</h2>
+ <div class="field"><label>Il tuo voto (1–10) — separato dallo score sorgente ★ ${a.score}</label><input type="range" id="vote-range" min="1" max="10" value="${state.votes[id]||5}" style="width:100%" oninput="document.getElementById('vote-val').textContent=this.value"></div>
+ <p style="text-align:center;margin-bottom:10px">Voto: <b id="vote-val" style="color:var(--accent-text);font-size:20px">${state.votes[id]||5}</b></p>
+ <div class="field"><label>Recensione (opzionale)</label><textarea id="vote-review" placeholder=" cosa ti è piaciuto…"></textarea></div>
+ <div style="display:flex;gap:8px"><button class="btn secondary sm" onclick="closeSheet()">Annulla</button><button class="btn primary sm" onclick="saveVote('${id}')">Salva voto</button></div>`);}
+function saveVote(id){const v=+$('vote-range').value;const r=$('vote-review').value.trim();state.votes[id]=v;if(r)state.reviews[id]=r;closeSheet();logEvent('rating_save',{id,vote:v,review:!!r});toast('Voto salvato — visibile in Profilo');renderDetail();}
+
+/* ================= S6 LIBRERIA ================= */
+function renderLibrary(){
+  const tabs=[['da-vedere','Da vedere'],['corso','In corso'],['visti','Visti']];
+  $('lib-tabs').innerHTML=tabs.map(t=>`<button class="chip ${state.libTab===t[0]?'selected':''}" onclick="state.libTab='${t[0]}';renderLibrary()">${t[1]}</button>`).join('');
+  const items=Object.entries(state.library).filter(([id,l])=>l.status===state.libTab).map(([id,l])=>{const a=ANIME.find(x=>x.id===id);return[a,l];});
+  if(!items.length){const empties={'da-vedere':'Nessun titolo in "Da vedere" — <span class="link" onclick="go(\'s3\')">esplora il catalogo →</span>','corso':'Niente in corso — apri un titolo e inizia a tracciare gli episodi.','visti':'Lo storico dei Visti è vuoto: i titoli completati appariranno qui.'};
+    $('lib-list').innerHTML=`<div class="card" style="cursor:default"><b>${{ 'da-vedere':'Da vedere','corso':'In corso','visti':'Visti'}[state.libTab]}</b><div class="secondary" style="font-size:13px;margin-top:4px">${empties[state.libTab]}</div></div>`;return;}
+  $('lib-list').innerHTML=items.map(([a,l])=>{
+    const pct=Math.round(l.watched/a.eps*100);
+    return `<div class="card"><div class="row" onclick="openDetail('${a.id}')">${coverHtml(a)}<div style="flex:1;min-width:0"><b>${a.title}</b> <span class="score">★ ${a.score}</span><div class="secondary" style="font-size:12px">ep ${l.watched}/${a.eps}${a.status==='In uscita'?' · usciti: '+Math.min(l.watched+2,a.eps):''}</div><div class="progress"><div class="fill" style="width:${pct}%"></div></div></div></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn primary sm" onclick="trackEpisode('${a.id}')">+1 episodio</button></div></div>`;}).join('');
+  updateBadge();
+}
+
+/* ================= S7 COMMUNITY ================= */
+function renderCommunity(){
+  $('comm-list').style.display='block';$('comm-thread').style.display='none';
+  $('comm-list').innerHTML=Object.entries(state.threads).map(([id,posts])=>{const a=ANIME.find(x=>x.id===id);return `<div class="card" onclick="openThread('${id}')"><div class="row">${coverHtml(a)}<div style="flex:1"><b>${a.title}</b><div class="secondary" style="font-size:12px">${posts.length} comment${posts.length===1?'io':'i'} · ultima attività: ora</div></div></div></div>`;}).join('');
+}
+function openThread(id){state.threadId=id;$('comm-list').style.display='none';$('comm-thread').style.display='block';renderThread();}
+function renderThread(){
+  const a=ANIME.find(x=>x.id===state.threadId);const posts=state.threads[a.id]||[];
+  $('comm-thread').innerHTML=`<button class="btn ghost" onclick="renderCommunity()">‹ Thread</button>
+   <h2>Thread: ${a.title}</h2>
+   ${posts.map((p,i)=>`<div class="card" style="cursor:default">
+     <div class="row" style="justify-content:space-between"><span class="secondary" style="font-size:13px">👤 ${p.author}${p.vote?` · <span class="score">★ ${p.vote}</span>`:''}</span><button class="btn ghost sm" onclick="reportPost('${a.id}',${i})">⚑ Segnala</button></div>
+     ${p.spoiler?`<div class="spoiler-block ${p.revealed?'revealed':''}" id="spo-${a.id}-${i}"><div class="hint"><span>▨ <b>Contiene spoiler</b></span><button class="link reveal-label" onclick="revealSpoiler('${a.id}',${i})">Mostra spoiler</button><button class="link" style="display:${p.revealed?'inline':'none'}" onclick="hideSpoiler('${a.id}',${i})">Nascondi di nuovo</button></div><div class="content"><div class="stripe">${p.hidden||p.text}</div></div></div>`:`<p style="font-size:14px;margin-top:6px">${p.text}</p>`}
+   </div>`).join('')}
+   <div class="section"><h2>Scrivi un commento</h2>
+    <div class="field"><textarea id="new-comment" placeholder="Il tuo commento…"></textarea></div>
+    <label class="chip ${state.newSpoiler?'selected':''}" style="margin-bottom:8px" onclick="toggleComposerSpoiler()">▨ Segna come spoiler</label>
+    <button class="btn primary" onclick="postComment('${a.id}')">Pubblica</button>
+   </div>
+   <h2>Classifiche community (Should)</h2>
+   <div class="card" style="cursor:default;padding:8px 12px">1. ${a.title} — ★ community ${a.score}</div>`;
+}
+function toggleComposerSpoiler(){state.newSpoiler=!state.newSpoiler;logEvent('spoiler_mark',{on:state.newSpoiler});renderThread();}
+function revealSpoiler(id,i){state.threads[id][i].revealed=true;logEvent('spoiler_reveal',{id});renderThread();}
+function hideSpoiler(id,i){state.threads[id][i].revealed=false;renderThread();}
+function postComment(id){const txt=$('new-comment').value.trim();if(!txt){toast('Scrivi un commento prima di pubblicare');return;}state.threads[id].push({author:'Giulia',text:txt,spoiler:!!state.newSpoiler,hidden:txt});state.newSpoiler=false;logEvent('comment_post',{id,spoiler:!!state.newSpoiler});toast('Commento pubblicato');renderThread();}
+function reportPost(id,i){openSheet(`<h2 style="margin-bottom:12px">Segnala contenuto</h2>
+ <div class="field"><label>Motivo</label><select id="report-reason"><option>Spoiler non marcato</option><option>Spam</option><option>Contenuto inadeguato</option></select></div>
+ <div style="display:flex;gap:8px"><button class="btn secondary sm" onclick="closeSheet()">Annulla</button><button class="btn danger sm" onclick="submitReport('${id}',${i})">Invia segnalazione</button></div>`);}
+function submitReport(id,i){const reason=$('report-reason').value;state.reports.push({anime:id,post:i,reason,t:'2h fa'});closeSheet();logEvent('report_submit',{id,reason});toast('Segnalazione inviata alla coda moderazione (A2)');renderQueue();}
+
+/* ================= S8 PROFILO ================= */
+function renderProfile(){
+  const votes=Object.entries(state.votes);const reviews=Object.entries(state.reviews);
+  $('profile-stats').textContent=`${votes.length} voti · ${reviews.length} recensioni`;
+  $('profile-votes').innerHTML=votes.map(([id,v])=>{const a=ANIME.find(x=>x.id===id);return `<div class="card" onclick="openDetail('${id}')"><div class="row">${coverHtml(a)}<div style="flex:1"><b>${a.title}</b> <span class="score">★ ${v}</span><div class="secondary" style="font-size:12px">${state.reviews[id]||'— nessuna recensione'}</div></div></div></div>`;}).join('')||'<div class="card" style="cursor:default"><span class="secondary">Nessun voto ancora.</span></div>';
+}
+
+/* ================= S9 MODERAZIONE ================= */
+function renderQueue(){
+  $('queue').innerHTML=state.reports.length?state.reports.map((r,i)=>{const a=ANIME.find(x=>x.id===r.anime);return `<div class="report-card" id="rep-${i}"><div><b>Post di @sara — ${a?a.title:r.anime}</b><div class="secondary" style="font-size:13px">Motivo: ${r.reason} · ${r.t}</div></div><div class="actions"><button class="btn secondary sm" onclick="modAction(${i},'Nascondi')">Nascondi</button><button class="btn secondary sm" onclick="modAction(${i},'Rimuovi')">Rimuovi</button><button class="btn danger sm" onclick="modAction(${i},'Ban')">Ban</button></div></div>`;}).join(''):'<div class="card" style="cursor:default"><span class="secondary">Coda vuota — nessuna segnalazione.</span></div>';
+}
+async function modAction(i,action){const ok=await confirmDialog(`Confermi "${action}"? L'autore del contenuto sarà informato.`);if(!ok)return;const el=$('rep-'+i);el.style.opacity='.4';toast(`Azione "${action}" applicata — autore informato`);logEvent('moderation_action',{action});}
+$('btn-s9').onclick=()=>{renderQueue();$('webpanel').classList.add('show');logEvent('mod_panel_open',{});};
+
+/* ================= TEST KIT ================= */
+const TASKS=[
+ {id:'T1',persona:'Giulia (occasionale)',task:'Completa l\u2019onboarding e aggiungi un primo titolo alla libreria.',success:'≤3 tap dalla Home; preferenze inserite; badge Libreria aggiornato.',feature:'F1/F5/F8'},
+ {id:'T2',persona:'Giulia/Marco',task:'Trova un titolo preciso con la ricerca e filtra per status/genere.',success:'Risultato trovato ≤20s; filtri applicati live.',feature:'F3'},
+ {id:'T3',persona:'Marco (hardcore)',task:'Segna un episodio visto dalla Libreria e annulla l\u2019ultima marca.',success:'≤2 tap; undo disponibile; progresso persistito.',feature:'F6'},
+ {id:'T4',persona:'Marco',task:'Vota un titolo e verifica che voto proprio e score sorgente siano separati.',success:'Voto ≤2 tap dalla S5; distinzione chiara (★ sorgente vs tuo voto).',feature:'F7'},
+ {id:'T5',persona:'Sara (stagioni)',task:'Pubblica un commento marcato spoiler e verifica che sia nascosto dietro click.',success:'≤3 step; contenuto mai visibile senza click esplicito (H2).',feature:'F11/A1'},
+ {id:'T6',persona:'Sara',task:'Segnala un post e verifica l\u2019ingresso nella coda moderazione S9.',success:'Report in coda; azioni con dialog di conferma.',feature:'A2'}
+];
+function renderTasks(){
+  $('task-list').innerHTML=TASKS.map(t=>`<div class="task" id="task-${t.id}"><label><input type="checkbox" onchange="taskToggle('${t.id}')"> <span><b>${t.id}</b> — ${t.persona}: ${t.task}</span></label><div class="meta">Successo: ${t.success} · Feature: ${t.feature}</div></div>`).join('');
+  updateProgress();
+}
+function taskToggle(id){const box=document.querySelector(`#task-${id} input`);$( 'task-'+id).classList.toggle('done',box.checked);updateProgress();logEvent('usability_task',{id,done:box.checked});}
+function updateProgress(){const done=[...document.querySelectorAll('#task-list input')].filter(b=>b.checked).length;$('test-progress').textContent=`Completati: ${done}/${TASKS.length} · note nel pannello a lato`;}
+function resetPrototype(){location.reload();}
+
+/* ================= INIT ================= */
+renderTasks();renderEvents();updateBadge();
+go('s1'); // primo avvio = onboarding
+// seed home/explore behind onboarding so demo starts fast: allow skip via "Salta per ora"
+renderHome();
+</script>
+</body>
+</html>
