@@ -6,7 +6,7 @@ import { ApiError, badRequest, unauthorized, notFound } from './errors.js';
 import { registerUser, loginUser, rotateRefresh, revokeRefresh, verifyJwt, publicUser } from './auth.js';
 import { syncCatalog, seasonForDate } from './sync.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const SYNC_TOKEN = process.env.SYNC_TOKEN || 'dev-sync-token';
 
 const SORTS = {
@@ -227,6 +227,73 @@ export function createServer(db) {
           source: 'provider', // fallback finché non ci sono valutazioni community (P08.5)
           items: provider.map((r) => ({ anilistId: r.anilist_id, title: r.title, avgScore: r.average_score, ratingCount: 0, popularity: r.popularity })),
         });
+      }
+
+      // ---- libreria / tracking episodi (P08.3) ----
+      if (pathname === '/api/v1/me/library' && req.method === 'GET') {
+        const user = bearerUser(req, db);
+        const rows = db.prepare(`SELECT w.anilist_id, w.status, w.episodes_watched, w.updated_at,
+          c.title, c.average_score, c.cover_image_url, c.genres, c.season, c.year
+          FROM watchlist_items w LEFT JOIN anime_cache c ON c.anilist_id = w.anilist_id
+          WHERE w.user_id = ? ORDER BY w.updated_at DESC`).all(user.id);
+        return send(res, 200, {
+          items: rows.map((r) => {
+            let genres = [];
+            try { genres = JSON.parse(r.genres || '[]'); } catch { genres = []; }
+            return { anilistId: r.anilist_id, title: r.title, status: r.status, episodesWatched: r.episodes_watched, updatedAt: r.updated_at, averageScore: r.average_score, coverImageUrl: r.cover_image_url, genres, season: r.season, year: r.year };
+          }),
+        });
+      }
+      if (pathname === '/api/v1/me/library' && req.method === 'POST') {
+        const user = bearerUser(req, db);
+        const body = await readBody(req);
+        const anilistId = String(body.anilistId || '');
+        const status = String(body.status || '');
+        if (!anilistId) throw badRequest('anilistId_required');
+        if (!['planned', 'watching', 'done'].includes(status)) throw badRequest('invalid_status');
+        db.prepare(`INSERT INTO watchlist_items (user_id, anilist_id, status, episodes_watched, updated_at) VALUES (?, ?, ?, 0, ?)
+          ON CONFLICT(user_id, anilist_id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`)
+          .run(user.id, anilistId, status, nowIso());
+        const clientEventId = body.clientEventId ? String(body.clientEventId) : null;
+        const dup = clientEventId ? db.prepare('SELECT id FROM analytics_events WHERE client_event_id = ? LIMIT 1').get(clientEventId) : null;
+        if (!dup) {
+          db.prepare('INSERT INTO analytics_events (user_id, event_type, payload, client_event_id, created_at) VALUES (?, ?, ?, ?, ?)')
+            .run(user.id, 'add_to_library', JSON.stringify({ anilistId, status }), clientEventId, nowIso());
+        }
+        return send(res, 200, { ok: true, anilistId, status });
+      }
+      const libMatch = /^\/api\/v1\/me\/library\/([^/]+)$/.exec(pathname);
+      if (libMatch && req.method === 'PATCH') {
+        const user = bearerUser(req, db);
+        const id = decodeURIComponent(libMatch[1]);
+        const body = await readBody(req);
+        const row = db.prepare('SELECT * FROM watchlist_items WHERE user_id = ? AND anilist_id = ?').get(user.id, id);
+        if (!row) throw notFound('library_item_not_found');
+        let status = row.status;
+        let eps = row.episodes_watched;
+        if (body.status !== undefined) {
+          if (!['planned', 'watching', 'done'].includes(body.status)) throw badRequest('invalid_status');
+          status = body.status;
+        }
+        if (body.incrementEpisode) {
+          eps += 1;
+          const clientEventId = body.clientEventId ? String(body.clientEventId) : null;
+          const dup = clientEventId ? db.prepare('SELECT id FROM analytics_events WHERE client_event_id = ? LIMIT 1').get(clientEventId) : null;
+          if (!dup) {
+            db.prepare('INSERT INTO analytics_events (user_id, event_type, payload, client_event_id, created_at) VALUES (?, ?, ?, ?, ?)')
+              .run(user.id, 'episode_track', JSON.stringify({ anilistId: id, episodesWatched: eps }), clientEventId, nowIso());
+          }
+        }
+        if (Number.isInteger(body.episodesWatched) && body.episodesWatched >= 0) eps = body.episodesWatched;
+        db.prepare('UPDATE watchlist_items SET status = ?, episodes_watched = ?, updated_at = ? WHERE id = ?').run(status, eps, nowIso(), row.id);
+        return send(res, 200, { ok: true, anilistId: id, status, episodesWatched: eps });
+      }
+      if (libMatch && req.method === 'DELETE') {
+        const user = bearerUser(req, db);
+        const id = decodeURIComponent(libMatch[1]);
+        const info = db.prepare('DELETE FROM watchlist_items WHERE user_id = ? AND anilist_id = ?').run(user.id, id);
+        if (!info.changes) throw notFound('library_item_not_found');
+        return send(res, 200, { ok: true, deleted: true });
       }
 
       // ---- sync interno (P08.2, service token) ----

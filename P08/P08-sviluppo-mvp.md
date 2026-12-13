@@ -7,7 +7,7 @@
 
 - [x] P08.1 — Setup progetto: repo, scaffold app Expo, scaffold backend, CI minimale. → §2
 - [x] P08.2 — Backend core: auth/registrazione, profilo utente, sync catalogo dalla fonte dati (P03). → §3
-- [ ] P08.3 — App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi. → §4
+- [x] P08.3 — App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi. → §4
 - [ ] P08.4 — Valutazioni/reviews + community base (discussioni e commenti). → §5
 - [ ] P08.5 — Integrazione raccomandazioni v1 (P07.5) + classifiche community. → §6
 - [ ] P08.6 — Integrazione finale, demo interna, build installabile. → §7
@@ -51,9 +51,21 @@
 
 **Verificato**: `pwsh -File P08/ci/run-checks.ps1` → tutti i 25 step `PASS`, `SMOKE OK (all steps passed)`, `CI OK`, EXIT=0.
 
-## §4 — P08.3 App schermate base
+## §4 — P08.3 App schermate base ✅ (2026-12-13)
 
-(da completare)
+**Backend library/tracking** (`src/server.js` v0.3.0): `GET /api/v1/me/library` (JOIN anime_cache: anilistId/title/status/episodesWatched/updatedAt/averageScore/coverImageUrl/genres/season/year); `POST /api/v1/me/library` (anilistId obbligatorio → 400; status ∈ planned/watching/done → 400 `invalid_status`; upsert ON CONFLICT; evento `add_to_library` deduplicato su `client_event_id`); `PATCH /api/v1/me/library/:anilistId` (404 `library_item_not_found` se assente; `incrementEpisode` → eps+1 + evento `episode_track` deduplicato; `episodesWatched` intero ≥0; `status` opzionale validato); `DELETE /api/v1/me/library/:anilistId`.
+
+**Mobile foundation** (`P08/mobile/src/`): `api.js` (client fetch zero-dep verso `/api/v1`, token in memoria con `setTokens/clearTokens/hasSession`, ApiError, helpers per tutte le route: auth, me, preferences, catalog list/detail/seasonal/rankings, library list/add/update/delete); `tokens.js` (design token Tokyo Night da P06 §5.3, dark+light); `strings.js` (stringhe UI esternalizzate IT — carry-forward P06/A3, mai hard-coded); `ui.js` (`el`=React.createElement, StyleSheet condivisi, componenti `Chip`, `Button`, `StatusBadge` (planned #6C5CE7 / watching #FF6B81 / done #34D399), `AnimeCard`).
+
+**Schermate** (stile createElement → verificabili con `node --check`,wireframe P06 §4 come layout):
+- `OnboardingScreen.js` (S1): step auth login/register (email/password/displayName) → `api.register/login` → `setTokens`; step preferenze con chip generi toggle **≤5** (coerenza P07/P06) → `PUT /me/preferences`.
+- `HomeScreen.js` (S2): `Promise.all(seasonal, catalogList sort=popularity limit 10)` → sezione "Stagione corrente · {season} {year}" + "Più popolari"; card premibili → Detail.
+- `ExploreScreen.js` (S3+S4 ricerca): ricerca testuale applicata su submit (`q`), chip generi multi-select, chip stagione single-select, chip ordinamento (popolarità/valutazione/titolo/anno) → `catalogList` con tutti i filtri; contatore risultati + stato vuoto.
+- `DetailScreen.js` (S5 hub): cover placeholder con iniziale (cover_image_url null nel seed; hotlink in prod), meta (anno·formato·status·score), descrizione, chip generi, azioni libreria (Da vedere/In corso/Visti → `POST /me/library` con clientEventId), badge stato + "+1 episodio" se watching (`PATCH incrementEpisode`), sezione "Consigliati" navigabile.
+- `LibraryScreen.js` (S6): tre gruppi Da vedere/In corso/Visti con conteggio, `AnimeCard` + StatusBadge, riga episodi visti per i watching, "+1 episodio" e "Rimuovi" per item (helper `renderItem/renderGroup` per catene bilanciate).
+- `App.js`: NavigationContainer + Stack: senza sessione → `Onboarding`; con sessione → Tabs bottom-tabs (Home/Esplora/Libreria, headerShown:false) + stack `Detail`. Dipendenza aggiunta `"@react-navigation/bottom-tabs": "^6.5.0"`.
+
+**Verificato**: `node --check` OK su tutti i 10 file mobile + backend; `& P08/ci/run-checks.ps1` → smoke **32 step tutti PASS** (nuovi: add planned 200; invalid status 400; list contiene seed-002 planned; +1 episodio→episodesWatched 1; done 200; delete 200; patch-after-delete 404), `SMOKE OK`, `CI OK`.
 
 ## §5 — P08.4 Valutazioni/reviews + community base
 

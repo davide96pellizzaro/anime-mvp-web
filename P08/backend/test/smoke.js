@@ -112,6 +112,22 @@ check('detail seed-001 200', r.status === 200 && r.json.anime.title === 'Cowboy 
 r = await call('GET', '/api/v1/catalog/anime/seed-999');
 check('detail unknown 404', r.status === 404);
 
+// 16b. library + tracking episodi (P08.3)
+r = await call('POST', '/api/v1/me/library', { anilistId: 'seed-002', status: 'planned' }, accessToken);
+check('library add planned 200', r.status === 200 && r.json.ok === true);
+r = await call('POST', '/api/v1/me/library', { anilistId: 'seed-002', status: 'bogus' }, accessToken);
+check('library invalid status 400', r.status === 400);
+r = await call('GET', '/api/v1/me/library', undefined, accessToken);
+check('library list contains seed-002 planned', r.status === 200 && r.json.items.some((i) => i.anilistId === 'seed-002' && i.status === 'planned'));
+r = await call('PATCH', '/api/v1/me/library/seed-002', { incrementEpisode: true, clientEventId: 'evt-ep-1' }, accessToken);
+check('episode increment -> 1', r.status === 200 && r.json.episodesWatched === 1);
+r = await call('PATCH', '/api/v1/me/library/seed-002', { status: 'done' }, accessToken);
+check('status done 200', r.status === 200 && r.json.status === 'done');
+r = await call('DELETE', '/api/v1/me/library/seed-002', undefined, accessToken);
+check('library delete 200', r.status === 200 && r.json.deleted === true);
+r = await call('PATCH', '/api/v1/me/library/seed-002', { status: 'done' }, accessToken);
+check('patch deleted item 404', r.status === 404);
+
 // 17. logout then refresh revoked
 r = await call('POST', '/api/v1/auth/logout', { refreshToken }, accessToken);
 check('logout 200', r.status === 200 && r.json.ok === true);

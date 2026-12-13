@@ -1,40 +1,53 @@
-// P08 mobile — scaffold Expo/React Native (JS, React.createElement style: verificabile offline con node --check).
-// P08.1: solo placeholder Home. Le schermate reali (S1–S9 wireframe P06 §4) arrivano in P08.3.
+// P08 mobile — scaffold App: Onboarding (se non autenticato) → tab Home/Esplora/Libreria + stack Detail.
+// Nota: token in memoria (AsyncStorage pending network install — divergenza §8 del .md).
 import * as React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Text, View, StyleSheet } from 'react-native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { hasSession } from './src/api.js';
+import { s } from './src/strings.js';
+import { el, tokens } from './src/ui.js';
+import OnboardingScreen from './src/screens/OnboardingScreen.js';
+import HomeScreen from './src/screens/HomeScreen.js';
+import ExploreScreen from './src/screens/ExploreScreen.js';
+import LibraryScreen from './src/screens/LibraryScreen.js';
+import DetailScreen from './src/screens/DetailScreen.js';
 
-const el = React.createElement;
 const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
 
-function ScreenPlaceholder({ route }) {
-  const name = (route && route.params && route.params.name) || 'Screen';
-  return el(
-    View,
-    { style: styles.screen },
-    el(Text, { key: 'title', style: styles.title }, `Schermo: ${name}`),
-    el(Text, { key: 'note' }, 'Scaffold P08.1 — schermate reali in P08.3')
-  );
+function MainTabs() {
+  const tabOptions = {
+    headerShown: false,
+    tabBarStyle: { backgroundColor: tokens.colors.bgSurface, borderTopColor: tokens.colors.borderSubtle },
+    tabBarActiveTintColor: tokens.colors.accentPrimary,
+    tabBarInactiveTintColor: tokens.colors.textMuted,
+  };
+  return el(Tab.Navigator, { screenOptions: tabOptions },
+    el(Tab.Screen, { name: 'Home', component: HomeScreen, options: { title: s.tabs.home } }),
+    el(Tab.Screen, { name: 'Esplora', component: ExploreScreen, options: { title: s.tabs.explore } }),
+    el(Tab.Screen, { name: 'Libreria', component: LibraryScreen, options: { title: s.tabs.library } }));
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 18, fontWeight: '600' },
-});
-
 export default function App() {
-  return el(
-    NavigationContainer,
-    null,
-    el(
-      Stack.Navigator,
-      null,
-      el(Stack.Screen, {
-        name: 'Home',
-        component: ScreenPlaceholder,
-        initialParams: { name: 'Home' },
-      })
-    )
-  );
+  const [authed, setAuthed] = React.useState(hasSession());
+
+  function OnboardingRoute(props) {
+    return el(OnboardingScreen, { navigation: props.navigation, onAuthed: () => setAuthed(true) });
+  }
+
+  return el(NavigationContainer, null,
+    el(Stack.Navigator, {
+      screenOptions: {
+        headerShown: true,
+        headerStyle: { backgroundColor: tokens.colors.bgSurface },
+        headerTintColor: tokens.colors.textPrimary,
+      },
+    },
+      !authed
+        ? el(Stack.Screen, { name: 'Onboarding', component: OnboardingRoute })
+        : el(React.Fragment, null,
+            el(Stack.Screen, { name: 'Tabs', component: MainTabs, options: { headerShown: false } }),
+            el(Stack.Screen, { name: 'Detail', component: DetailScreen }))
+    ));
 }
