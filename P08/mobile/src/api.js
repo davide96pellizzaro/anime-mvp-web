@@ -59,4 +59,5 @@ export const api = {
   createThread(body) { return request('POST', '/community/threads', body); },
   postComment(threadId, body) { return request('POST', `/community/threads/${encodeURIComponent(threadId)}/comments`, body); },
   submitReport(body) { return request('POST', '/me/reports', body); },
+  feed(limit = 10) { return request('GET', `/me/feed${qs({ limit })}`); },
 };

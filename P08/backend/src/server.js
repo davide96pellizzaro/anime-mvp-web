@@ -5,8 +5,9 @@ import { openDb, nowIso } from './db.js';
 import { ApiError, badRequest, unauthorized, forbidden, notFound } from './errors.js';
 import { registerUser, loginUser, rotateRefresh, revokeRefresh, verifyJwt, publicUser } from './auth.js';
 import { syncCatalog, seasonForDate } from './sync.js';
+import { computeFeed } from './recommend.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const SYNC_TOKEN = process.env.SYNC_TOKEN || 'dev-sync-token';
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'dev-admin-token';
 
@@ -439,6 +440,13 @@ export function createServer(db) {
             .run(admin.id, 'hide_content', report.target_type, String(report.target_id), report.reason, nowIso());
         }
         return send(res, 200, { ok: true, id, status });
+      }
+
+      // ---- feed "Per te" — raccomandazioni v1 (P08.5, P07 §6) ----
+      if (pathname === '/api/v1/me/feed' && req.method === 'GET') {
+        const user = bearerUser(req, db);
+        const limit = Math.min(20, Math.max(1, Number(url.searchParams.get('limit')) || 10));
+        return send(res, 200, computeFeed(db, user.id, limit));
       }
 
       // ---- sync interno (P08.2, service token) ----

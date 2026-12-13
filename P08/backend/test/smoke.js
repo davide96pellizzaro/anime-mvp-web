@@ -168,6 +168,21 @@ check('moderation actioned 200', r.status === 200 && r.json.status === 'actioned
 r = await call('GET', `/api/v1/community/threads/${threadId}`);
 check('comment hidden rimosso dalla thread', r.status === 200 && r.json.comments.length === 1);
 
+// 16d. feed raccomandazioni v1 (P08.5)
+r = await call('GET', '/api/v1/me/feed?limit=10', undefined, accessToken);
+check('feed 200 items>0 reasonCode validi', r.status === 200 && r.json.items.length > 0 && r.json.items.every((i) => ['preference_genre', 'similar_to_rated', 'anilist_recommended', 'seasonal_hot'].includes(i.reasonCode)));
+check('feed pesi P07 §6.3 (0.40/0.30/0.15/0.15)', r.status === 200 && r.json.weights.genreOverlap === 0.4 && r.json.weights.similarity === 0.3 && r.json.weights.seasonal === 0.15 && r.json.weights.popularity === 0.15);
+check('feed chips → almeno un preference_genre', r.json.items.some((i) => i.reasonCode === 'preference_genre'));
+r = await call('POST', '/api/v1/me/library', { anilistId: 'seed-003', status: 'planned' }, accessToken);
+check('library add seed-003 per esclusioni', r.status === 200);
+r = await call('GET', '/api/v1/me/feed?limit=20', undefined, accessToken);
+check('feed esclude item in libreria', r.status === 200 && !r.json.items.some((i) => i.anilistId === 'seed-003'));
+await call('DELETE', '/api/v1/me/library/seed-003', undefined, accessToken);
+r = await call('POST', '/api/v1/auth/register', { email: 'cold@anime.test', password: 'password123' });
+check('cold start register 201', r.status === 201);
+r = await call('GET', '/api/v1/me/feed', undefined, r.json.accessToken);
+check('cold start feed mai vuoto', r.status === 200 && r.json.items.length > 0);
+
 // 17. logout then refresh revoked
 r = await call('POST', '/api/v1/auth/logout', { refreshToken }, accessToken);
 check('logout 200', r.status === 200 && r.json.ok === true);

@@ -9,7 +9,7 @@
 - [x] P08.2 — Backend core: auth/registrazione, profilo utente, sync catalogo dalla fonte dati (P03). → §3
 - [x] P08.3 — App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi. → §4
 - [x] P08.4 — Valutazioni/reviews + community base (discussioni e commenti). → §5
-- [ ] P08.5 — Integrazione raccomandazioni v1 (P07.5) + classifiche community. → §6
+- [x] P08.5 — Integrazione raccomandazioni v1 (P07.5) + classifiche community. → §6
 - [ ] P08.6 — Integrazione finale, demo interna, build installabile. → §7
 
 ## §1 — Contesto e vincoli d'ambiente
@@ -82,9 +82,24 @@
 
 **Verificato**: `& P08/ci/run-checks.ps1` → smoke **49 step tutti PASS** (17 nuovi: rating upsert 200, invalid score 400, detail riflette userRating 9, lista mie ratings, delete 200/404, thread senza auth 401, thread create 201, lista thread, comment 201, spoiler comment 201, thread detail 2 commenti, report pending 201, admin wrong token 401, admin list pending, moderation actioned 200, commento hidden rimosso), `SMOKE OK`, `CI OK`.
 
-## §6 — P08.5 Raccomandazioni v1 + classifiche community
+## §6 — P08.5 Raccomandazioni v1 + classifiche community ✅ (2026-12-14)
 
-(da completare)
+**Backend** (`src/recommend.js` nuovo, importato da `server.js` v0.5.0):
+- `computeFeed(db, userId, limit)` implementa lo scoring v1 di P07 §6: `score = 0.40·genreOverlap + 0.30·similarityToRated + 0.15·seasonalBoost + 0.15·logPopularity`, con `WEIGHTS` esplicito in config (tuneabili senza change-log, P07 §6.6).
+- **genreOverlap**: Jaccard tra chip preferenze (`user_preferences.genre_chips`) e generi del candidato ∈ [0,1].
+- **similarityToRated**: Jaccard tra generi del candidato e generi dei titoli "amati" dell'utente (`watchlist_items.status='done'` o `ratings.score ≥ 7`, P07 §6.2), + bonus 0.1 se il candidato proviene dalle `anime_relations` provider (sorgente A: recommendations del provider per top title, budget ≤10 titoli + favoriti).
+- **seasonalBoost**: candidato nella stagione corrente (`anime_cache.season`/`year` vs data corrente).
+- **logPopularity**: `log10(pop+1)` normalizzata sul massimo di catalogo.
+- **Spiegabilità** (P07 §6.4): `reasonCode` first-match `preference_genre` → `similar_to_rated` → `anilist_recommended` → `seasonal_hot`.
+- **Feed = scoperta**: esclusi i già in libreria o già votati (P07 §6.5 penalty). **Cold start**: senza preferenze/voti il ranking ricade su stagionali+popolarità; feed mai vuoto se cache > 0.
+- Nessuna ML, nessun "utenti simili" (fuori v1, rimandato a P12.2).
+- Route: `GET /api/v1/me/feed?limit≤20` → `{items:[{anilistId,title,genres,season,year,averageScore,popularity,score,reasonCode}], weights, computedAt}`.
+
+**Mobile**: `api.feed(10)`; `HomeScreen` sezione **"Per te"** sopra la stagione con chip di spiegazione per item (`strings.home.reasonLabels`: genere preferito / simile ai tuoi voti / consigliato dal provider / stagionale).
+
+**Classifiche community** (`GET /api/v1/catalog/rankings`, da P08.2): aggregate `ratings` per anime con conteggio e media; fallback su popolarità provider se nessuna valutazione — verificata nello smoke.
+
+**Verificato**: `& P08/ci/run-checks.ps1` → smoke **55 step tutti PASS** (nuovi 16d: feed 200 con items>0 e reasonCode tutti validi; pesi esposti = 0.40/0.30/0.15/0.15; ≥1 item `preference_genre` grazie ai chip Action/Drama vs generi seed; seed-003 aggiunto alla libreria → assente dal feed, poi rimosso; cold start con nuovo utente senza preferenze → feed non vuoto), `SMOKE OK`, `CI OK`.
 
 ## §7 — P08.6 Integrazione finale, demo interna, build installabile
 

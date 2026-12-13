@@ -11,6 +11,11 @@ export const it = {
   },
   home: {
     seasonal: 'Stagione corrente', popular: 'Più popolari', emptySeasonal: 'Nessun anime questa stagione',
+    forYou: 'Per te', because: 'Perché',
+    reasonLabels: {
+      preference_genre: 'genere preferito', similar_to_rated: 'simile ai tuoi voti',
+      anilist_recommended: 'consigliato dal provider', seasonal_hot: 'stagionale',
+    },
   },
   explore: {
     search: 'Cerca un anime…', genres: 'Generi', season: 'Stagione', sort: 'Ordina per',
