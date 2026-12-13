@@ -5,8 +5,8 @@
 
 ## Sotto-fasi
 
-- [ ] P08.1 — Setup progetto: repo, scaffold app Expo, scaffold backend, CI minimale. → §2
-- [ ] P08.2 — Backend core: auth/registrazione, profilo utente, sync catalogo dalla fonte dati (P03). → §3
+- [x] P08.1 — Setup progetto: repo, scaffold app Expo, scaffold backend, CI minimale. → §2
+- [x] P08.2 — Backend core: auth/registrazione, profilo utente, sync catalogo dalla fonte dati (P03). → §3
 - [ ] P08.3 — App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi. → §4
 - [ ] P08.4 — Valutazioni/reviews + community base (discussioni e commenti). → §5
 - [ ] P08.5 — Integrazione raccomandazioni v1 (P07.5) + classifiche community. → §6
@@ -19,13 +19,37 @@
 - `node:sqlite` verificato su Node 26 senza flag → storage dev locale funzionante offline.
 - Production target resta conforme a P07 §3 (Fastify+TypeScript, PostgreSQL 16, Redis 7, BullMQ): le divergenze dev→prod sono elencate in §8.
 
-## §2 — P08.1 Setup progetto
+## §2 — P08.1 Setup progetto ✅ (2026-12-13)
 
-(da completare)
+**Repo git** (root del workspace): `git init` + commit iniziale `7442794` (master, 22 file). `.gitignore`: node_modules/, *.db, *.sqlite, stato-lavoro/, .expo/, dist/, web-build/.
 
-## §3 — P08.2 Backend core: auth, profilo, sync catalogo
+**Scaffold backend** (`P08/backend/`, zero-dep, Node ≥22, ESM):
+- `package.json`: scripts start/smoke/seed, engines node>=22.
+- `src/server.js`: `createServer()` (node:http) con route `GET /health` → 200 `{status:"ok", service:"anime-mvp-backend", version:"0.1.0"}`; main-guard CLI su PORT (default 3000).
+- `test/smoke.js`: smoke su porta effimera — verifica /health 200.
 
-(da completare)
+**Scaffold mobile** (`P08/mobile/`, Expo + React Native + React Navigation v7):
+- `package.json`: dipendenze dichiarate (expo, react-native, @react-navigation/native-stack, screens, safe-area-context) — **install pendente rete** (`npm install` / `npx expo install` al ripristino).
+- `app.json`: config Expo (nome "Anime MVP", slug anime-mvp, package app.anime.mvp).
+- `App.js`: NavigationContainer + Stack.Navigator con schermata placeholder Home; stile React.createElement (JS puro) → verificabile offline con `node --check`; le schermate reali S1–S9 arrivano in P08.3.
+
+**Seed catalogo offline** (`P08/seed/catalog-seed.json`): 12 anime demo (titoli reali, ID sintetici seed-001…seed-012, generi/season/year/format/status/score/popularity), mappa `provider_recommendations` (4 chiavi) per demo raccomandazioni source-A. JSON validato: parse node → anime 12, recs keys 4. Nota: cover_image_url=null (in prod hotlink CDN provider, P03/P07).
+
+**CI minimale** (`P08/ci/run-checks.ps1`): `node --check` su tutti i .js di backend/src, backend/test, mobile + smoke test. **Verificato**: `pwsh -File P08/ci/run-checks.ps1` → smoke /health 200, `SMOKE OK`, `CI OK`, EXIT=0.
+
+## §3 — P08.2 Backend core: auth, profilo, sync catalogo ✅ (2026-12-13)
+
+**Storage** (`src/db.js`): SQLite dev (node:sqlite) con schema le 14 tabelle di P07 §4 adattate (JSONB→TEXT JSON, timestamp ISO da JS): users, refresh_tokens, user_preferences, anime_cache (+idx season/year), anime_relations, streaming_links, watchlist_items (+idx user, UNIQUE user+anime, CHECK status planned/watching/done), ratings (+idx anime, UNIQUE user+anime, CHECK score 1–10), threads, comments (spoiler_flag, parent_comment_id, hidden), reports (CHECK pending/resolved/actioned), moderation_actions, analytics_events (+idx type), sync_log. `openDb(dbPath)` con WAL + foreign_keys ON; default `data/dev.db`.
+
+**Auth** (`src/auth.js`): hashing scrypt (divergenza dev da argon2id P07 §3, zero-dep); JWT HS256 firmato con node:crypto (access TTL 15min, secret da env JWT_SECRET); refresh token random 32byte, storage hash sha256, TTL 30gg con **rotazione** (il vecchio token viene revocato alla renew); `registerUser` (validazione email + password ≥8, 409 su duplicato), `loginUser`, `rotateRefresh`, `revokeRefresh`, `publicUser`.
+
+**Sync layer** (`src/sync.js`, P03 §6.4): token-bucket rate limiter per provider — AniList GraphQL 30/min (degraded mode, raise non accettato), MAL REST ≤1 req/s (richiede MYANIMLIST_CLIENT_ID), Kitsu disabilitato di default (`KITSU_ENABLED=true` solo se termini verificati). Catena `anilist → mal → kitsu → seed`: primo successo vince, gli errori sono loggati in `sync_log`. Upsert TTL-su `anime_cache` (source, fetched_at); immagini hotlink dalle CDN dei provider (mai hostate). Il seed offline popola anche `anime_relations` (relation_type='recommendation') dalla mappa provider_recommendations.
+
+**Route** (`src/server.js` v0.2.0): `GET /health`; auth: `POST /api/v1/auth/register|login|refresh|logout`; profilo: `GET|PATCH|DELETE /api/v1/me` (DELETE = soft-delete GDPR, revoca token, righe user-owned restano private per P07 §4); `GET|PUT /api/v1/me/preferences` (chip generi ≤5); catalogo pubblico: `GET /api/v1/catalog/anime` (q, genres multi-OR, season, year, format, status, minScore, sort popularity|score|title|year, paginazione limit+cursor con nextCursor), `GET /api/v1/catalog/anime/:id` (merge stato utente se autenticato: watchlist/rating + recommendations), `GET /api/v1/catalog/seasonal` (stagione corrente + fallbackToPopular), `GET /api/v1/catalog/rankings` (aggregate ratings community + fallback provider se nessuna valutazione); `POST /api/v1/internal/sync/refresh` (header x-sync-token).
+
+**Test E2E** (`test/smoke.js`, 25 step): health; register/duplicate/wrong-password/login; me/PATCH; preferences PUT/GET/>5-chips-400; refresh rotation + old-token-revoked; sync senza token 401 e con dev-token → **seed fallback ≥12 item (verificato offline)**; catalog list/q=cowboy/genres=Action/seasonal/rankings/detail 200+404; logout+revoca; GDPR delete → login 401.
+
+**Verificato**: `pwsh -File P08/ci/run-checks.ps1` → tutti i 25 step `PASS`, `SMOKE OK (all steps passed)`, `CI OK`, EXIT=0.
 
 ## §4 — P08.3 App schermate base
 
