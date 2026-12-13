@@ -1,13 +1,14 @@
-// P08 backend — server + route P08.2 (auth/profilo, catalogo, sync). phases P08.3+ aggiungeranno libreria/tracking, ratings/community, admin.
+// P08 backend — server + route (P08.2 auth/profilo/sync, P08.3 libreria/tracking, P08.4 ratings/community/moderazione).
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { openDb, nowIso } from './db.js';
-import { ApiError, badRequest, unauthorized, notFound } from './errors.js';
+import { ApiError, badRequest, unauthorized, forbidden, notFound } from './errors.js';
 import { registerUser, loginUser, rotateRefresh, revokeRefresh, verifyJwt, publicUser } from './auth.js';
 import { syncCatalog, seasonForDate } from './sync.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const SYNC_TOKEN = process.env.SYNC_TOKEN || 'dev-sync-token';
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || 'dev-admin-token';
 
 const SORTS = {
   popularity: 'popularity DESC',
@@ -45,6 +46,14 @@ function bearerUser(req, db) {
 
 function optionalUser(req, db) {
   try { return bearerUser(req, db); } catch { return null; }
+}
+
+function requireAdmin(req, db) {
+  const token = req.headers['x-admin-token'];
+  if (token !== ADMIN_TOKEN) throw unauthorized('invalid_admin_token');
+  const user = bearerUser(req, db);
+  if (user.role !== 'admin') throw forbidden('admin_role_required');
+  return user;
 }
 
 function mapAnimeRow(r) {
@@ -294,6 +303,142 @@ export function createServer(db) {
         const info = db.prepare('DELETE FROM watchlist_items WHERE user_id = ? AND anilist_id = ?').run(user.id, id);
         if (!info.changes) throw notFound('library_item_not_found');
         return send(res, 200, { ok: true, deleted: true });
+      }
+
+      // ---- valutazioni / reviews (P08.4) ----
+      if (pathname === '/api/v1/me/ratings' && req.method === 'GET') {
+        const user = bearerUser(req, db);
+        const rows = db.prepare(`SELECT r.anilist_id, r.score, r.review, r.updated_at, c.title
+          FROM ratings r LEFT JOIN anime_cache c ON c.anilist_id = r.anilist_id
+          WHERE r.user_id = ? ORDER BY r.updated_at DESC`).all(user.id);
+        return send(res, 200, {
+          items: rows.map((r) => ({ anilistId: r.anilist_id, title: r.title, score: r.score, review: r.review, updatedAt: r.updated_at })),
+        });
+      }
+      if (pathname === '/api/v1/me/ratings' && req.method === 'POST') {
+        const user = bearerUser(req, db);
+        const body = await readBody(req);
+        const anilistId = String(body.anilistId || '');
+        const score = Number(body.score);
+        if (!anilistId) throw badRequest('anilistId_required');
+        if (!Number.isInteger(score) || score < 1 || score > 10) throw badRequest('invalid_score');
+        const review = body.review ? String(body.review).slice(0, 2000) : null;
+        db.prepare(`INSERT INTO ratings (user_id, anilist_id, score, review, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT(user_id, anilist_id) DO UPDATE SET score = excluded.score, review = excluded.review, updated_at = excluded.updated_at`)
+          .run(user.id, anilistId, score, review, nowIso(), nowIso());
+        return send(res, 200, { ok: true, anilistId, score, review });
+      }
+      const ratingMatch = /^\/api\/v1\/me\/ratings\/([^/]+)$/.exec(pathname);
+      if (ratingMatch && req.method === 'DELETE') {
+        const user = bearerUser(req, db);
+        const id = decodeURIComponent(ratingMatch[1]);
+        const info = db.prepare('DELETE FROM ratings WHERE user_id = ? AND anilist_id = ?').run(user.id, id);
+        if (!info.changes) throw notFound('rating_not_found');
+        return send(res, 200, { ok: true, deleted: true });
+      }
+
+      // ---- community base: discussioni + commenti (P08.4, P07 §7) ----
+      if (pathname === '/api/v1/community/threads' && req.method === 'GET') {
+        const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 20));
+        const animeId = url.searchParams.get('anilistId');
+        const where = ['t.hidden = 0'];
+        const args = [];
+        if (animeId) { where.push('t.anilist_id = ?'); args.push(String(animeId)); }
+        const rows = db.prepare(`SELECT t.id, t.anilist_id, t.title, t.body, t.created_at,
+          c.title AS anime_title, u.display_name AS author,
+          (SELECT COUNT(*) FROM comments cm WHERE cm.thread_id = t.id AND cm.hidden = 0) AS comment_count
+          FROM threads t LEFT JOIN anime_cache c ON c.anilist_id = t.anilist_id
+          LEFT JOIN users u ON u.id = t.user_id
+          WHERE ${where.join(' AND ')} ORDER BY t.created_at DESC LIMIT ?`).all(...args, limit);
+        return send(res, 200, {
+          items: rows.map((r) => ({ id: r.id, anilistId: r.anilist_id, animeTitle: r.anime_title, title: r.title, body: r.body, author: r.author, commentCount: r.comment_count, createdAt: r.created_at })),
+        });
+      }
+      if (pathname === '/api/v1/community/threads' && req.method === 'POST') {
+        const user = bearerUser(req, db);
+        const body = await readBody(req);
+        const anilistId = String(body.anilistId || '');
+        const title = String(body.title || '').trim();
+        const text = String(body.body || '').trim();
+        if (!anilistId || !title || !text) throw badRequest('anilistId_title_body_required');
+        const info = db.prepare('INSERT INTO threads (anilist_id, user_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)')
+          .run(anilistId, user.id, title.slice(0, 200), text.slice(0, 5000), nowIso());
+        return send(res, 201, { ok: true, id: info.lastInsertRowid, anilistId, title });
+      }
+      const threadMatch = /^\/api\/v1\/community\/threads\/([^/]+)$/.exec(pathname);
+      if (threadMatch && req.method === 'GET') {
+        const id = Number(decodeURIComponent(threadMatch[1]));
+        const row = db.prepare(`SELECT t.id, t.anilist_id, t.title, t.body, t.created_at, t.hidden,
+          c.title AS anime_title, u.display_name AS author
+          FROM threads t LEFT JOIN anime_cache c ON c.anilist_id = t.anilist_id
+          LEFT JOIN users u ON u.id = t.user_id WHERE t.id = ?`).get(id);
+        if (!row) throw notFound('thread_not_found');
+        const comments = db.prepare(`SELECT cm.id, cm.user_id, cm.body, cm.spoiler_flag, cm.parent_comment_id, cm.created_at, u.display_name AS author
+          FROM comments cm LEFT JOIN users u ON u.id = cm.user_id
+          WHERE cm.thread_id = ? AND cm.hidden = 0 ORDER BY cm.created_at ASC`).all(id);
+        return send(res, 200, {
+          thread: { id: row.id, anilistId: row.anilist_id, animeTitle: row.anime_title, title: row.title, body: row.body, author: row.author, createdAt: row.created_at },
+          comments: comments.map((cm) => ({ id: cm.id, author: cm.author, body: cm.body, spoilerFlag: !!cm.spoiler_flag, parentCommentId: cm.parent_comment_id, createdAt: cm.created_at })),
+        });
+      }
+      const commentsMatch = /^\/api\/v1\/community\/threads\/([^/]+)\/comments$/.exec(pathname);
+      if (commentsMatch && req.method === 'POST') {
+        const user = bearerUser(req, db);
+        const threadId = Number(decodeURIComponent(commentsMatch[1]));
+        const thread = db.prepare('SELECT id, hidden FROM threads WHERE id = ?').get(threadId);
+        if (!thread || thread.hidden) throw notFound('thread_not_found');
+        const body = await readBody(req);
+        const text = String(body.body || '').trim();
+        if (!text) throw badRequest('body_required');
+        const spoiler = !!body.spoilerFlag;
+        const parent = Number.isInteger(body.parentCommentId) ? body.parentCommentId : null;
+        const info = db.prepare('INSERT INTO comments (thread_id, user_id, parent_comment_id, body, spoiler_flag, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(threadId, user.id, parent, text.slice(0, 2000), spoiler ? 1 : 0, nowIso());
+        return send(res, 201, { ok: true, id: info.lastInsertRowid, threadId, spoilerFlag: spoiler });
+      }
+
+      // ---- segnalazioni + moderazione base (P08.4, P07 §7/§8) ----
+      if (pathname === '/api/v1/me/reports' && req.method === 'POST') {
+        const user = bearerUser(req, db);
+        const body = await readBody(req);
+        const targetType = String(body.targetType || '');
+        const targetId = String(body.targetId || '');
+        const reason = String(body.reason || '').trim();
+        if (!['thread', 'comment'].includes(targetType)) throw badRequest('invalid_target_type');
+        if (!targetId || !reason) throw badRequest('targetId_reason_required');
+        const info = db.prepare("INSERT INTO reports (reporter_id, target_type, target_id, reason, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)")
+          .run(user.id, targetType, targetId, reason.slice(0, 500), nowIso());
+        return send(res, 201, { ok: true, id: info.lastInsertRowid, status: 'pending' });
+      }
+      if (pathname === '/api/v1/admin/reports' && req.method === 'GET') {
+        requireAdmin(req, db);
+        const rows = db.prepare(`SELECT r.id, r.target_type, r.target_id, r.reason, r.status, r.created_at, u.email AS reporter_email
+          FROM reports r LEFT JOIN users u ON u.id = r.reporter_id ORDER BY r.created_at DESC LIMIT 100`).all();
+        return send(res, 200, {
+          items: rows.map((r) => ({ id: r.id, targetType: r.target_type, targetId: r.target_id, reason: r.reason, status: r.status, createdAt: r.created_at, reporterEmail: r.reporter_email })),
+        });
+      }
+      const adminResolveMatch = /^\/api\/v1\/admin\/reports\/([^/]+)\/resolve$/.exec(pathname);
+      if (adminResolveMatch && req.method === 'POST') {
+        const admin = requireAdmin(req, db);
+        const id = Number(decodeURIComponent(adminResolveMatch[1]));
+        const body = await readBody(req);
+        const action = String(body.action || 'resolve');
+        if (!['resolve', 'action'].includes(action)) throw badRequest('invalid_action');
+        const report = db.prepare('SELECT * FROM reports WHERE id = ?').get(id);
+        if (!report) throw notFound('report_not_found');
+        const status = action === 'action' ? 'actioned' : 'resolved';
+        db.prepare('UPDATE reports SET status = ?, resolved_at = ?, resolved_by = ? WHERE id = ?').run(status, nowIso(), admin.id, id);
+        if (action === 'action') {
+          if (report.target_type === 'comment') {
+            db.prepare('UPDATE comments SET hidden = 1 WHERE id = ?').run(Number(report.target_id));
+          } else if (report.target_type === 'thread') {
+            db.prepare('UPDATE threads SET hidden = 1 WHERE id = ?').run(Number(report.target_id));
+          }
+          db.prepare('INSERT INTO moderation_actions (admin_id, action_type, target_type, target_id, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+            .run(admin.id, 'hide_content', report.target_type, String(report.target_id), report.reason, nowIso());
+        }
+        return send(res, 200, { ok: true, id, status });
       }
 
       // ---- sync interno (P08.2, service token) ----

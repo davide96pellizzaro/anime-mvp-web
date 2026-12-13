@@ -37,6 +37,15 @@ export default function DetailScreen({ route, navigation }) {
     }
   };
 
+  const rate = async (score) => {
+    try {
+      await api.rate(id, score);
+      await load();
+    } catch (e) {
+      Alert.alert(s.common.error, e && e.message ? e.message : String(e));
+    }
+  };
+
   const plusEpisode = async () => {
     try {
       await api.libraryUpdate(id, { incrementEpisode: true, clientEventId: `${id}-ep-${Date.now()}` });
@@ -77,6 +86,13 @@ export default function DetailScreen({ route, navigation }) {
         el(Button, { label: s.detail.planned, onPress: () => addTo('planned') }),
         el(Button, { label: s.detail.watching, onPress: () => addTo('watching') }),
         el(Button, { label: s.detail.done, onPress: () => addTo('done') })),
+      el(Text, { style: styles.sectionTitle }, `${s.detail.yourRating} — ${data.userRating ? `${data.userRating.score}/10` : '—'}`),
+      el(View, { style: styles.chipRow },
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => el(Chip, {
+          key: n, label: String(n),
+          active: data.userRating ? data.userRating.score === n : false,
+          onPress: () => rate(n),
+        }))),
       state ? el(View, null,
         el(Text, { style: styles.muted }, `${s.detail.inLibrary} — ${s.detail.episodesWatched}: ${state.episodesWatched}`),
         state.watchlistStatus === 'watching'

@@ -8,7 +8,7 @@
 - [x] P08.1 — Setup progetto: repo, scaffold app Expo, scaffold backend, CI minimale. → §2
 - [x] P08.2 — Backend core: auth/registrazione, profilo utente, sync catalogo dalla fonte dati (P03). → §3
 - [x] P08.3 — App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi. → §4
-- [ ] P08.4 — Valutazioni/reviews + community base (discussioni e commenti). → §5
+- [x] P08.4 — Valutazioni/reviews + community base (discussioni e commenti). → §5
 - [ ] P08.5 — Integrazione raccomandazioni v1 (P07.5) + classifiche community. → §6
 - [ ] P08.6 — Integrazione finale, demo interna, build installabile. → §7
 
@@ -67,9 +67,20 @@
 
 **Verificato**: `node --check` OK su tutti i 10 file mobile + backend; `& P08/ci/run-checks.ps1` → smoke **32 step tutti PASS** (nuovi: add planned 200; invalid status 400; list contiene seed-002 planned; +1 episodio→episodesWatched 1; done 200; delete 200; patch-after-delete 404), `SMOKE OK`, `CI OK`.
 
-## §5 — P08.4 Valutazioni/reviews + community base
+## §5 — P08.4 Valutazioni/reviews + community base ✅ (2026-12-14)
 
-(da completare)
+**Backend** (`src/server.js` v0.4.0):
+- **Valutazioni**: `POST /api/v1/me/ratings` (anilistId + score intero 1–10 → 400 `invalid_score`; review opzionale ≤2000 char; upsert ON CONFLICT user+anime), `GET /api/v1/me/ratings` (lista propria con titolo anime), `DELETE /api/v1/me/ratings/:id` (404 `rating_not_found`). Il merge del detail (`GET /catalog/anime/:id`) espone già `userRating {score, review}`.
+- **Community base** (P07 §7): `GET /api/v1/community/threads` (liste hidden=0, filtro `?anilistId=`, join titolo anime + autore + conteggio commenti visibili), `POST /api/v1/community/threads` (auth obbligatoria → 401 senza token; anilistId/titolo/testo obbligatori), `GET /api/v1/community/threads/:id` (thread + commenti hidden=0 in ordine cronologico), `POST /api/v1/community/threads/:id/comments` (body richiesto, `spoilerFlag`, `parentCommentId` opzionale; 404 se thread assente/nascosto).
+- **Segnalazioni + moderazione base** (P07 §8): `POST /api/v1/me/reports` (targetType thread|comment, reason → status pending); `GET /api/v1/admin/reports` e `POST /api/v1/admin/reports/:id/resolve` protetti da `requireAdmin` (header `x-admin-token` = ADMIN_TOKEN env/dev + bearer con role='admin', altrimenti 401/403); action `resolve`→resolved, `action`→actioned + nasconde il target (comments.hidden/threads.hidden=1) + riga in `moderation_actions`.
+
+**Mobile**:
+- `DetailScreen.js`: sezione "La tua valutazione" con chip 1–10 (attivo = `userRating.score`) → `api.rate()`; lo score comm unity è visibile nelle classifiche.
+- `CommunityScreen.js` (nuova tab): form création discussione (ID anime dev testuale + titolo + testo) e lista thread con autore/commentCount → navigate `Thread`.
+- `ThreadScreen.js`: body thread, commenti con **spoiler mask** (tap per rivelare), toggle spoiler per il nuovo commento, form di posting.
+- `App.js`: tab Community (bottom-tabs) + route stack `Thread`; `api.js`: 9 nuovi metodi (rate/myRatings/deleteRating/communityThreads/threadDetail/createThread/postComment/submitReport); `strings.js`: sezione `community` + `tabs.community` + `detail.yourRating`.
+
+**Verificato**: `& P08/ci/run-checks.ps1` → smoke **49 step tutti PASS** (17 nuovi: rating upsert 200, invalid score 400, detail riflette userRating 9, lista mie ratings, delete 200/404, thread senza auth 401, thread create 201, lista thread, comment 201, spoiler comment 201, thread detail 2 commenti, report pending 201, admin wrong token 401, admin list pending, moderation actioned 200, commento hidden rimosso), `SMOKE OK`, `CI OK`.
 
 ## §6 — P08.5 Raccomandazioni v1 + classifiche community
 

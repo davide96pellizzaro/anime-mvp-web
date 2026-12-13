@@ -51,4 +51,12 @@ export const api = {
   libraryAdd(anilistId, status, clientEventId) { return request('POST', '/me/library', { anilistId, status, clientEventId }); },
   libraryUpdate(anilistId, patch) { return request('PATCH', `/me/library/${encodeURIComponent(anilistId)}`, patch); },
   libraryDelete(anilistId) { return request('DELETE', `/me/library/${encodeURIComponent(anilistId)}`); },
+  rate(anilistId, score, review) { return request('POST', '/me/ratings', { anilistId, score, review }); },
+  myRatings() { return request('GET', '/me/ratings'); },
+  deleteRating(anilistId) { return request('DELETE', `/me/ratings/${encodeURIComponent(anilistId)}`); },
+  communityThreads(params = {}) { return request('GET', `/community/threads${qs(params)}`); },
+  threadDetail(threadId) { return request('GET', `/community/threads/${encodeURIComponent(threadId)}`); },
+  createThread(body) { return request('POST', '/community/threads', body); },
+  postComment(threadId, body) { return request('POST', `/community/threads/${encodeURIComponent(threadId)}/comments`, body); },
+  submitReport(body) { return request('POST', '/me/reports', body); },
 };

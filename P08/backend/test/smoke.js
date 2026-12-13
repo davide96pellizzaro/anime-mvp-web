@@ -128,6 +128,46 @@ check('library delete 200', r.status === 200 && r.json.deleted === true);
 r = await call('PATCH', '/api/v1/me/library/seed-002', { status: 'done' }, accessToken);
 check('patch deleted item 404', r.status === 404);
 
+// 16c. ratings + community + moderazione (P08.4)
+r = await call('POST', '/api/v1/me/ratings', { anilistId: 'seed-001', score: 9 }, accessToken);
+check('rating upsert 200', r.status === 200 && r.json.score === 9);
+r = await call('POST', '/api/v1/me/ratings', { anilistId: 'seed-001', score: 11 }, accessToken);
+check('rating invalid score 400', r.status === 400);
+r = await call('GET', '/api/v1/catalog/anime/seed-001', undefined, accessToken);
+check('detail reflects userRating 9', r.status === 200 && r.json.userRating && r.json.userRating.score === 9);
+r = await call('GET', '/api/v1/me/ratings', undefined, accessToken);
+check('my ratings list contains seed-001', r.status === 200 && r.json.items.some((i) => i.anilistId === 'seed-001'));
+r = await call('DELETE', '/api/v1/me/ratings/seed-001', undefined, accessToken);
+check('rating delete 200', r.status === 200 && r.json.deleted === true);
+r = await call('DELETE', '/api/v1/me/ratings/seed-001', undefined, accessToken);
+check('rating delete again 404', r.status === 404);
+r = await call('POST', '/api/v1/community/threads', { anilistId: 'seed-001', title: 'Discussion test', body: 'Body test' });
+check('thread senza auth 401', r.status === 401);
+r = await call('POST', '/api/v1/community/threads', { anilistId: 'seed-001', title: 'Discussion test', body: 'Body test' }, accessToken);
+check('thread create 201', r.status === 201 && r.json.id > 0);
+const threadId = r.json.id;
+r = await call('GET', '/api/v1/community/threads?anilistId=seed-001');
+check('thread list contiene nuova thread', r.status === 200 && r.json.items.some((t) => t.id === threadId));
+r = await call('POST', `/api/v1/community/threads/${threadId}/comments`, { body: 'Primo commento' }, accessToken);
+check('comment post 201', r.status === 201 && r.json.id > 0);
+r = await call('POST', `/api/v1/community/threads/${threadId}/comments`, { body: 'Spoiler mask', spoilerFlag: true }, accessToken);
+check('spoiler comment 201', r.status === 201 && r.json.spoilerFlag === true);
+const spoilerCommentId = r.json.id;
+r = await call('GET', `/api/v1/community/threads/${threadId}`);
+check('thread detail mostra 2 commenti', r.status === 200 && r.json.comments.length === 2 && r.json.comments[1].spoilerFlag === true);
+r = await call('POST', '/api/v1/me/reports', { targetType: 'comment', targetId: String(spoilerCommentId), reason: 'test report' }, accessToken);
+check('report submit 201 pending', r.status === 201 && r.json.status === 'pending');
+r = await call('GET', '/api/v1/admin/reports', undefined, accessToken, { 'x-admin-token': 'wrong-token' });
+check('admin wrong token 401', r.status === 401);
+db.prepare("UPDATE users SET role = 'admin' WHERE email = 'demo@anime.test'").run();
+r = await call('GET', '/api/v1/admin/reports', undefined, accessToken, { 'x-admin-token': 'dev-admin-token' });
+check('admin reports list pending', r.status === 200 && r.json.items.some((x) => x.status === 'pending'));
+const reportId = (r.json.items.find((x) => x.status === 'pending') || {}).id;
+r = await call('POST', `/api/v1/admin/reports/${reportId}/resolve`, { action: 'action' }, accessToken, { 'x-admin-token': 'dev-admin-token' });
+check('moderation actioned 200', r.status === 200 && r.json.status === 'actioned');
+r = await call('GET', `/api/v1/community/threads/${threadId}`);
+check('comment hidden rimosso dalla thread', r.status === 200 && r.json.comments.length === 1);
+
 // 17. logout then refresh revoked
 r = await call('POST', '/api/v1/auth/logout', { refreshToken }, accessToken);
 check('logout 200', r.status === 200 && r.json.ok === true);
