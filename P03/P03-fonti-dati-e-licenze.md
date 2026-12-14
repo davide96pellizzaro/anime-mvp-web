@@ -248,7 +248,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 - Modern, aligned with P01 positioning (discovery + social layer).
 
 *Condizione dura (da risolvere prima del lancio):*
-- **Clausola 5 dei termini AniList:** "competing, non-complementary services of the same nature prohibited, incl. anime/manga list or tracker services." Il nostro app ha funzionalità di tracking (Libreria) → potrebbe rientrare. **Azione: contattare contact@anilist.co per chiarimento/autorizzazione prima del lancio.** Se AniList nega → drop AniList, usare MAL come primaria.
+- **Clausola 5 dei termini AniList:** "competing, non-complementary services of the same nature prohibited, incl. anime/manga list or tracker services." Il nostro app ha funzionalità di tracking (Libreria) → potrebbe rientrare. **Azione: contattare contact@anilist.co per chiarimento/autorizzazione prima del lancio.** Se AniList nega → drop AniList dall'arricchimento (catalogo backbone dataset proprio invariato; MAL/Jikan restano).
 - **Rate limit degradato:** currently 30 req/min (temporary). Rate limit raise requests NOT currently accepted. Impatta sync volume durante MVP dev.
 
 **FALLBACK 1: MAL API ufficiale** (`https://api.myanimelist.net/v2`)
@@ -322,7 +322,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 
 ### 6.5 Azioni prima del lancio (action items)
 
-1. **Contattare contact@anilist.co** per chiarire la clausola 5 (competing services) — in caso negativo → drop AniList e MAL diventa la primaria.
+1. **Contattare contact@anilist.co** per chiarire la clausola 5 (competing services) — in caso negativo → drop AniList dall'arricchimento (backbone dataset proprio invariato).
 2. **Richiedere rate limit raise** a contact@anilist.co (currently not accepted — WARNING; may change over time).
 3. ~~Verificare termini commerciali Kitsu~~ → **DONE 2026-12-14: verifica fallita, Kitsu SCARTATO** (ToS §1.3/§4 vietano estrazione in tracker; vedi §5.4 nota decisione e P09/P09-pre.test-e-beta.md).
 4. **Ottenere written authorization da MAL** (Customer Support Form) before any revenue (premium/subscriptions per P05/P11). For MVP phase (free + non-invasive ads), non-commercial under MAL §1(i) → no authorization needed.
@@ -397,7 +397,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 - **P03.5 decisione + costi + vincoli** → ✅ §6 (decisione fonti; stima costi; vincoli P07/P08; action items prima del lancio).
 - **Gate G2 (ROADMAP §2):** P03 completato; fonte primaria + fallback scelta (AniList primary, MAL fallback, Kitsu conditional), licenze verificate (§5), costo stimato (§6.2 ~€0–5/month) → ✅ **SUPERATO**, registrato qui e aggiornato nel tracker §8 di ROADMAP.md.
 - **Condizioni aperte (da portare in P04/P05/P07/P08 e prima del lancio):**
-  - Chiarimento clausola 5 AniList (contact@anilist.co) prima del lancio → in caso negativo, MAL diventa la primaria.
+  - Chiarimento clausola 5 AniList (contact@anilist.co) prima del lancio → in caso negativo, AniList esce dall'arricchimento (backbone dataset proprio invariato).
   - Written authorization MAL (Customer Support Form) before any revenue (P05/P11 premium/subscriptions).
   - ~~Verifica termini commerciali Kitsu~~ → done 2026-12-14: verifica fallita, **Kitsu scartato** (§5.4; catena sync diventa anilist→mal→seed).
   - Conferma policy immagini con MAL/AniList for commercial use.

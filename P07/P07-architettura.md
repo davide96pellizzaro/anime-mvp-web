@@ -17,7 +17,7 @@
 5. Immagini: **hotlink dai CDN provider** (AniList `coverImage.large/medium`; MAL `main_picture`) — nessun hosting proprio; thin cache layer solo per performance.
 6. Cross-reference `idMal` (AniList) per lookup MAL; workaround batch con alias multipli.
 7. Storage: DB proprio per dati utente (utenti, watchlist, progressi, voti, post/commenti, segnalazioni) + cache metadata-only catalogo; object storage opzionale (R2/B2, costi ~€0).
-8. Compliance: clausola 5 AniList da chiarire con contact@anilist.co **prima del lancio** (se negativa → MAL diventa primaria, cambia fonte NON lo scope); no storage dati personali MAL; privacy GDPR.
+8. Compliance: clausola 5 AniList da chiarire con contact@anilist.co **prima del lancio** SE si usa AniList come arricchimento (se negativa → AniList esce dall'arricchimento; catalogo backbone dataset proprio invariato); no storage dati personali MAL; privacy GDPR.
 
 **Vincoli ereditati da P04 (scope v1.0 BLOCCATO):**
 - Must: F1 registrazione/profilo · F2 sync catalogo · F3 ricerca+filtri · F4 schede dettaglio · F5 watchlist · F6 tracking episodi · F7 valutazioni/review · F8 raccomandazioni v1 (limitate) · F11 community base · A2 moderazione minima · T3 analytics baseline.
@@ -85,7 +85,7 @@
 | **Privacy/GDPR** | Dati personali minimi (email, username, contenuti); **no storage dati personali MAL**; analytics pseudonomizzata; delete account + export dati su richiesta; privacy policy in P10.2 | Vincolo P03 §5.2 |
 | **Accessibilità** | WCAG 2.1 AA: contrasto ≥4.5:1, target ≥44pt, screen-reader IT, dynamic type 200% | P06 §5.9 |
 | **Osservabilità** | Log strutturati, health endpoint, error tracking (Sentry free tier o equivalente), metriche T3 | — |
-| **Compliance dati** | Clausola 5 AniList risolta pre-lancio (email contact@anilist.co); se negativa → MAL primaria (cambia fonte, non scope); Kitsu scartato definitivamente (2026-12-14: ToS verificati, non conformi) | P03 §6.5 action items |
+| **Compliance dati** | Clausola 5 AniList da chiarire pre-lancio SE si usa AniList come arricchimento (email contact@anilist.co); se negativa → AniList esce dall'arricchimento, catalogo backbone invariato; Kitsu scartato definitivamente (2026-12-14: ToS verificati, non conformi) | P03 §6.5 action items |
 
 > Verifica done-criteria P07.1: requisiti funzionali mappati a requisiti architetturali + NFR con target verificabili. ✅
 
@@ -390,7 +390,7 @@ Tutto su **1 VPS (Docker Compose)**: backend + worker + Postgres + Redis + admin
 
 | Servizio | Ruolo | Costo | Note |
 |---|---|---|---|
-| AniList GraphQL | Fonte primaria catalogo + OAuth utente | €0 | 30/min degradato (raise non accettati); clausola 5 da chiarire pre-lancio |
+| AniList GraphQL | Arricchimento catalogo (post-autorizzazione) + OAuth utente | €0 | 30/min degradato (raise non accettati); clausola 5 da chiarire pre-lancio se usato |
 | MAL API v2 | Fallback + OAuth PKCE sync liste | €0 | ≤1–2 req/s; written authorization solo prima di revenue (P05/P11) |
 | Kitsu | ~~Fallback condizionale~~ **SCARTATO (2026-12-14)** | €0 | ToS §1.3/§4 vietano estrazione; KITSU_ENABLED=false |
 | CDN provider (AniList/MAL) | Immagini via hotlink | €0 | Nessun download/hosts proprio (P03 §4.2) |
@@ -475,4 +475,4 @@ Sensitivity: 10× utenti → stesso VPS regge (cache+indici); oltre soglia (§9.
 
 **Carry-forward verso P08 (sviluppo MVP):** implementare sync layer (§3 D2/§4 cache), API (§5), scoring (§6), componenti/token P06 (§3.2), eventi T3 (§4); freeze decisioni Should/Could a P08 (P04 §5.3).
 
-**Azioni pre-lancio non bloccanti G5 (da P03 §6.5):** chiarimento clausola 5 AniList (email contact@anilist.co; se negativa → MAL primaria), ~~verifica termini Kitsu~~ (risolta 2026-12-14: Kitsu scartato, ToS vietano estrazione), written authorization MAL solo prima di revenue (timing P05/P11), conferma policy immagini hotlink. Condizione C-G4-1 (test utenti reali) resta aperta verso P09.
+**Azioni pre-lancio non bloccanti G5 (da P03 §6.5):** chiarimento clausola 5 AniList (email contact@anilist.co; se negativa → AniList esce dall'arricchimento, backbone invariato), ~~verifica termini Kitsu~~ (risolta 2026-12-14: Kitsu scartato, ToS vietano estrazione), written authorization MAL solo prima di revenue (timing P05/P11), conferma policy immagini hotlink. Condizione C-G4-1 (test utenti reali) resta aperta verso P09.

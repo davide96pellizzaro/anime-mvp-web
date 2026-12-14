@@ -1,4 +1,7 @@
-// P08 backend — sync layer catalogo (P03 §6.4): catena AniList → MAL → Kitsu → seed offline.
+// P08 backend — sync layer catalogo (P03 §6.4/§6.6): catena AniList → MAL → Kitsu → seed offline.
+// DECISIONE 2026-12-14 (P03 D7/§6.6): backbone = dataset proprio (seed + arricchimento IA); i provider
+// esterni (MAL ≤1–2 req/s, Jikan dev/test; AniList solo dopo autorizzazione email Regola 5) sono
+// ARRICHIMENTO opportunistico, non dipendenza: il DB proprio è il catalogo; provider limitato/offline → seed garantito.
 // Rate limiting token-bucket per provider, cache TTL su anime_cache (upsert), fallback su errore di rete.
 // Offline: i provider falliscono (rete non disponibile) → fallback seed garantito (demo funzionante).
 import fs from 'node:fs';
@@ -13,7 +16,7 @@ const ANILIST_URL = 'https://graphql.anilist.co';
 const ANILIST_RATE_PER_SEC = 30 / 60; // degraded mode 30/min (P03: raise non accettato)
 const MAL_URL = 'https://api.myanimelist.net/v2';
 const MAL_RATE_PER_SEC = 1;           // ≤1-2 req/s (P03) → 1/s conservativo
-const KITSU_ENABLED = process.env.KITSU_ENABLED === 'true'; // abilitabile solo se termini verificati (P03 §6.4 aperta)
+const KITSU_ENABLED = process.env.KITSU_ENABLED === 'true'; // SCARTATO 2026-12-14 (P03 §5.4): ToS §1.3/§4 vietano estrazione; abilitare solo con termini API scritti da Kitsu
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

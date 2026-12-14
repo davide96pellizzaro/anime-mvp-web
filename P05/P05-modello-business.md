@@ -18,7 +18,7 @@ Questo file è autocontenuto: contiene input, vincoli e criteri senza dipendere 
   - `P04/P04-scope-mvp.md` §5.2 carry-forward → P05: **release 1 è FREE** (nessuna funzione premium nello scope v1.0; premium = E7/W6 → P05.2/P11.3); assi da valutare = premium, ads non invasive, partnership, affiliazioni (P11.4), shop futuro (P12.4); **vincolo legale MAL**: MVP free+ads non invasive = *non-commercial* (§1(i)) → nessuna written authorization per il MVP; l'authorization §3(a)(xiv) serve solo al momento del revenue (timing da gestire in P05/P11); H5 (willingness to pay) si misura in beta con scope v1.0 (intent conversione premium, survey prezzo/pre-order).
   - `P01/P01-visione-e-prodotto.md`: assi del charter = premium + ads non invasive + partnership + affiliazioni + shop futuro; frase investitore = «brand anime sostenibile su tre assi — dati affidabili, modello economico (premium + ads + partnership + shop) e community attiva».
   - `P02`: ipotesi **H5** (disponibilità a pagare per feature avanzate: statistiche, automazione, no-ads — test in P09, validazione economica qui in P05) e **H6** (interesse shop — survey + test affiliazioni prima del licensing); condizione **C4** (modello economico sostenibile verificato in P05: premium/ads/partnership coprono i costi; evitare fragilità donazioni alla AniList e monetizzazione dati B2B); **D4** (percorso monetizzazione = premium/ads/partnership; shop come percorso futuro; evitare vendita dati B2B); precedent competitor: VIP Simkl (no-ads, backup, sync, calendar sync, automazione liste), Trakt freemium+VIP, MAL (ads + B2B dashboard + Supporters), Anime-Planet (ads + partnership publisher), AniList (solo donazioni — fragile).
-  - `P03`: costi dati stimati **~€0–5/mese** (AniList primaria + MAL fallback, free); immagini **hotlink CDN = €0**; regole revenue: AniList free < $150/mese revenue, > $150/mese → commercial license (contact@anilist.co); MAL §3(a)(xiv) written authorization richiesta per app che generano revenue; clausola 5 AniList (servizi *competing non-complementary*) = chiarimento aperto pre-lancio (action item P03/P04 §5.4).
+  - `P03`: costi dati stimati **~€0–5/mese** (dataset proprio backbone + arricchimento esterno MAL/Jikan opportunistico, free; P03 D7/§6.6); immagini **hotlink CDN = €0**; regole revenue: AniList free < $150/mese revenue, > $150/mese → commercial license (contact@anilist.co); MAL §3(a)(xiv) written authorization richiesta per app che generano revenue; clausola 5 AniList (servizi *competing non-complementary*) = chiarimento aperto pre-lancio se si usa AniList come arricchimento (action item P03/P04 §5.4).
 - **Vincoli rigidi:**
   1. **Confini permanenti (P04 W12/W13):** no streaming di contenuti (solo link esterni); no monetizzazione dati B2B. Non rivedibili.
   2. **Evitare il modello donazioni-dipendente** (fragilità AppList/AniList — lezione P02/P03).
@@ -152,7 +152,7 @@ Ogni candidato P1–P4 mappa a una dimensione di H5 (statistiche, automazione, n
 
 ### 4.2 Confine free/premium (formalizza la regola «premium additivo» di §3)
 
-**Free per sempre (= scope v1.0 + Could di P04):** F1 registrazione, F2 sync catalogo (AniList+MAL), F3 ricerca/filtri, F4 schede dettaglio, F5 watchlist, F6 tracking episodi, F7 voti/recensioni, F8 recommendations v1, F9 classifiche community, F10 link streaming esterni, A1 anti-spoiler base, A2 moderazione minima, A3 italiano first, A4 import/export liste (portabilità dati), A5 notifiche minime, T3 analytics base.
+**Free per sempre (= scope v1.0 + Could di P04):** F1 registrazione, F2 catalogo (dataset proprio backbone + arricchimento), F3 ricerca/filtri, F4 schede dettaglio, F5 watchlist, F6 tracking episodi, F7 voti/recensioni, F8 recommendations v1, F9 classifiche community, F10 link streaming esterni, A1 anti-spoiler base, A2 moderazione minima, A3 italiano first, A4 import/export liste (portabilità dati), A5 notifiche minime, T3 analytics base.
 
 **Premium (attivazione P11.3+, candidati §3.1):** P1 statistiche avanzate, P2 esperienza no-ads, P3 automazione liste (sync programmato, backup automatico, calendar-sync), P4 personalizzazione avanzata (collezioni/tag, recommendations v2, feed personalizzato).
 
@@ -189,7 +189,7 @@ Ogni candidato P1–P4 mappa a una dimensione di H5 (statistiche, automazione, n
 
 | Voce | Costo | Fonte / statuto |
 |---|---|---|
-| Dati (AniList GraphQL primaria + MAL fallback) | **€0–5/mese** | P03 verificato (API free tier) |
+| Dati (dataset proprio backbone + arricchimento MAL/Jikan; AniList post-autorizzazione) | **€0–5/mese** | P03 verificato (API free tier) + D7/§6.6 |
 | Immagini | **€0** | hotlink dai CDN dei provider (P03); verifica policy hotlink = action item pre-lancio (P04 §5.4) |
 | Infrastruttura (hosting/backend/DB/cache) | **€0–20/mese** (ipotesi) | scala launch modesta; raffina P07.8 |
 | Moderazione A2 (tooling minimo + effort founder) | **€0–5/mese** tooling (ipotesi) + effort founder non retribuito all'avvio | A2 moderazione minima nello scope v1.0 |
@@ -226,7 +226,7 @@ Ogni candidato P1–P4 mappa a una dimensione di H5 (statistiche, automazione, n
 
 ## 6. P05.5 — Modello di business v1 (documento consolidato)
 
-**Modello v1 in una frase** (coerente con la frase investitore di P01 «brand anime sostenibile su tre assi»): dati affidabili (AniList/MAL, ~€0–5/mese), modello economico (premium + ads non invasive + partnership/affiliazioni, shop ufficiale futuro) e community attiva — su una base costi quasi nulla e un premium additivo che non svuota mai il free tier.
+**Modello v1 in una frase** (coerente con la frase investitore di P01 «brand anime sostenibile su tre assi»): dati affidabili (dataset proprio backbone + arricchimento esterno, ~€0–5/mese), modello economico (premium + ads non invasive + partnership/affiliazioni, shop ufficiale futuro) e community attiva — su una base costi quasi nulla e un premium additivo che non svuota mai il free tier.
 
 ### 6.1 Architettura: i 5 assi del blueprint → ruoli nella v1
 

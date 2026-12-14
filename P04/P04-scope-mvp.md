@@ -4,7 +4,7 @@
 **Stato:** ✅ COMPLETATO — tutte le sotto-fasi P04.1–P04.4 eseguite e riportate in questo file (scope v1.0 bloccato). Gate G3 in attesa di P05.
 **Gate:** G3 — **non superabile da P04 da solo**: G3 richiede P04 + P05 completati (scope bloccato + modello business v1). Questo file blocca lo scope; il modello è P05.
 **Timing stimato:** Mese 1–3 (ROADMAP §4/§6)
-**Input:** `blueprint.progetto.md` (lista funzionalità MVP, navigazioni, algoritmo, architettura) + P01 (`P01/P01-visione-e-prodotto.md` — Product Charter v1) + P02 (`P02/P02-ricerca-e-validazione.md` — gap, ipotesi H1–H6, condizioni C2/C3) + P03 (`P03/P03-fonti-dati-e-licenze.md` — vincoli dati: AniList primaria, MAL fallback, hotlink immagini, rate limit).
+**Input:** `blueprint.progetto.md` (lista funzionalità MVP, navigazioni, algoritmo, architettura) + P01 (`P01/P01-visione-e-prodotto.md` — Product Charter v1) + P02 (`P02/P02-ricerca-e-validazione.md` — gap, ipotesi H1–H6, condizioni C2/C3) + P03 (`P03/P03-fonti-dati-e-licenze.md` — vincoli dati: **dataset proprio backbone (seed+IA) + arricchimento esterno opportunistico MAL/Jikan** (AniList solo post-autorizzazione), hotlink immagini, rate limit; decisione D7/§6.6 del 2026-12-14).
 
 ---
 
@@ -13,7 +13,7 @@
 Questo file è autocontenuto: contiene input, vincoli e criteri senza dipendere dalla memoria della chat.
 
 - **Obiettivo P04:** bloccare **cosa contiene la release 1** dell'app (voce checklist Fase 1 blueprint: «Definire le funzionalità della prima versione» → coperta da P04, ROADMAP §5).
-- **Vincolo dati rigido (P03 D1–D6):** catalogo = sync da **AniList GraphQL (primaria)** + fallback **MAL REST**; immagini **hotlink dai CDN provider** (no hosting proprio, no mirroring permanente, no hoarding); rate limit AniList attualmente **30 req/min** (degradato, raise non accettati); **clausola 5 AniList** (servizi *competing, non-complementary services of the same nature*) da chiarire con contact@anilist.co **prima del lancio** — se negativa, MAL diventa primaria (cambia la fonte dati, **non lo scope**). Kitsu = **scartato** (decisione 2026-12-14: verifica ToS fallita — §1.3/§4 vietano estrazione in tracker; vedi P03 §5.4; nel codice P08 resta `KITSU_ENABLED=false`).
+- **Vincolo dati rigido (P03 D1–D7, §6.6):** catalogo = **dataset proprio backbone** (seed locale + arricchimento IA con verifica/deduplica) + **arricchimento esterno opportunistico** (MAL REST ≤1–2 req/s, Jikan dev/test; AniList solo dopo autorizzazione email contact@anilist.co — Regola 5 ToU); immagini **hotlink dai CDN provider** (no hosting proprio, no mirroring permanente, no hoarding); rate limit AniList attualmente **30 req/min** (degradato, raise non accettati); se la clausola 5 AniList è negativa → AniList esce dall'arricchimento, **catalogo/scope invariati** (backbone). Kitsu = **scartato** (decisione 2026-12-14: verifica ToS fallita — §1.3/§4 vietano estrazione in tracker; vedi P03 §5.4; nel codice P08 resta `KITSU_ENABLED=false`).
 - **Vincolo di mercato (P02):** non competere con MAL sulla dimensione del DB (~20M utenti) → usare API esistenti + cache propria (C5). Differenzianti da coprire nella release 1: community strutturata (gap 1), anti-spoiler (gap 3), raccomandazioni sul progresso reale (gap 2). Ipotesi **H1–H3 da testare in beta P09 (condizione C2)** → la release 1 deve contenere i moduli necessari a testarle (piattaforma unica, controllo spoiler, raccomandazioni su progresso).
 - **Vincolo di prodotto (P01 D4):** priorità MVP = **scoperta + tracking** come valore immediato; community/anti-spoiler come differenziante di medio termine. Personas operative: Giulia (occasionale), Marco (hardcore), Sara (seguace stagioni). Posizionamento: «anime-first, community-driven».
 - **Definizione di done (ROADMAP §3 P04):** le 4 sotto-fasi P04.1–P04.4 eseguite e riportate in questo file; documento di scope **bloccato** e pronto da riportare in P06, P07, P08.
@@ -42,7 +42,7 @@ Questo file è autocontenuto: contiene input, vincoli e criteri senza dipendere 
 | ID | Funzionalità (blueprint) | Cosa implica | Dipendenza dati (P03/P07) | Persona/bisogno (P01/P02) | Differenziante/ipotesi servita |
 |---|---|---|---|---|---|
 | F1 | Registrazione e profilo | Account (email), profilo personale, auth foundation per tutti i moduli | DB proprio (utenti) | Tutte (base) | — |
-| F2 | Catalogo anime completo | Sync catalogo da AniList GraphQL (primaria) + fallback MAL; titoli, stagioni, episodi, generi, date, status, score, relazioni | AniList `Media` fields (P03 §3.2); NO DB nativo da zero (C5) | Tutte; combustible del prodotto | Gap 3 (piattaforma unica anime-first) |
+| F2 | Catalogo anime completo | Catalogo proprio (backbone seed+IA enrichment) + arricchimento esterno (MAL/Jikan; AniList post-autorizzazione); titoli, stagioni, episodi, generi, date, status, score, relazioni | DB proprio (P03 §6.6/D7); campi provider per arricchimento (P03 §3.2); NO DB nativo da zero (C5) | Tutte; combustible del prodotto | Gap 3 (piattaforma unica anime-first) |
 | F3 | Ricerca e filtri avanzati | Filtri: genere, stagione/anno, format, status, score, popularity; ricerca titoli (romaji/english/native) | Campi AniList disponibili; indice sul catalogo sincronizzato | Giulia (scoperta senza sforzo), Marco | Gap 3 |
 | F4 | Schede dettagliate | Cover hotlink CDN, sinossi, metadati, relazioni (sequel/prequel), rating summary, ingresso community, link streaming esterno | Cover hotlink (P03 D5); dati sync F2 | Tutte (hub centrale) | — |
 | F5 | Watchlist (da vedere) | Libreria con stati: da vedere / in corso / visti | DB proprio (progressi utente) | Marco (tracking unificato), Giulia | Gap 3 (unificazione vs tool sparsi) |
@@ -108,7 +108,7 @@ Questo file è autocontenuto: contiene input, vincoli e criteri senza dipendere 
 | ID | Funzionalità | V | C | D | T (H1–H3) | **MoSCoW** | Motivazione |
 |---|---|---|---|---|---|---|---|
 | F1 | Registrazione e profilo | Alta | Bassa–Media | DB proprio | Sì (tutti i test richiedono account) | **Must** | Foundation; nessun valore senza auth |
-| F2 | Catalogo anime completo (sync AniList+MAL fallback) | Alta | Media (sync layer, rate limit 30/min) | AniList primaria + MAL fallback (P03 D1/D2) | Sì (scoperta/tracking su catalogo reale) | **Must** | Combustibile del prodotto; vincolo C5 rispettato (no DB nativo) |
+| F2 | Catalogo anime completo (dataset proprio backbone + arricchimento) | Alta | Media (sync layer, rate limiter arricchimento) | Dataset proprio backbone + arricchimento MAL/Jikan (P03 D7/§6.6) | Sì (scoperta/tracking su catalogo reale) | **Must** | Combustibile del prodotto; vincolo C5 rispettato (no DB nativo) |
 | F3 | Ricerca e filtri avanzati | Alta | Bassa–Media | Campi AniList ✅ + indice sync | Sì (H1 piattaforma unica) | **Must** | Scoperta attiva per Giulia/Marco; costo basso sui dati già sincronizzati |
 | F4 | Schede dettagliate | Alta | Bassa–Media | Cover hotlink (P03 D5) + dati F2 | Sì (hub di tutti i flussi) | **Must** | Hub centrale: da lì partono libreria, voti, community, streaming link |
 | F5 | Watchlist (da vedere/in corso/visti) | Alta | Bassa | DB proprio | Sì (H1: tracking nel test piattaforma) | **Must** | Pain «tracking disperso» (P01 D4: priorità immediata) |
@@ -186,7 +186,7 @@ Questo file è autocontenuto: contiene input, vincoli e criteri senza dipendere 
 
 **Must:**
 - **F1:** registrazione/login email funzionante; sessione persistita; profilo modificabile.
-- **F2:** catalogo sincronizzato da AniList (fallback MAL); campi titolo/stagioni/episodi/generi/date/status/score/relazioni presenti; cache TTL 24–48h; immagini hotlink; rate limiter client-side attivo (AniList 30/min).
+- **F2:** catalogo dal dataset proprio (backbone seed+IA enrichment; arricchimento MAL/Jikan opportunistico); campi titolo/stagioni/episodi/generi/date/status/score/relazioni presenti; cache TTL 24–48h; immagini hotlink; rate limiter client-side attivo (arricchimento: MAL ≤1–2 req/s; AniList 30/min solo post-autorizzazione).
 - **F3:** ricerca restituisce risultati su romaji/english/native; filtri genere/stagione-anno/format/status/score/popularity funzionanti sul catalogo sincronizzato.
 - **F4:** S5 mostra cover, sinossi, metadati, relazioni, rating summary, ingresso community, link streaming esterno.
 - **F5:** stati da vedere/in corso/visti impostabili e persistiti per utente.
@@ -237,7 +237,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 
 **Scope v1.0 — BLOCCATO** (data freeze documentale: 2026-12-13 · stato: ✅):
 
-- **Must (presenti in release 1):** F1 registrazione/profilo · F2 catalogo sync AniList+MAL fallback · F3 ricerca+filtri avanzati · F4 schede dettaglio · F5 watchlist · F6 tracking episodi · F7 valutazioni/recensioni · F8 raccomandazioni v1 (limitate) · F11 community base · A2 moderazione minima · T3 analytics baseline (trasversale).
+- **Must (presenti in release 1):** F1 registrazione/profilo · F2 catalogo (dataset proprio backbone + arricchimento) · F3 ricerca+filtri avanzati · F4 schede dettaglio · F5 watchlist · F6 tracking episodi · F7 valutazioni/recensioni · F8 raccomandazioni v1 (limitate) · F11 community base · A2 moderazione minima · T3 analytics baseline (trasversale).
 - **Should (decisione a freeze P08, entrano se la capacità consente):** F9 classifiche community · F10 discussioni streaming link esterni · A1 anti-spoiler base · A3 lingua italiana first.
 - **Could (stretch, solo capacità residua, non bloccanti):** A4 import liste esterne · A5 notifiche minima.
 - **Won't (fuori release 1):** W1–W13 (§3.3) con destinazione scritta; **W12/W13 = confini permanenti** (mai rivedibili).
@@ -258,7 +258,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 - Onboarding con preferenze iniziali (input F8) da progettare come flusso a basso attrito.
 
 **→ P07 (architettura dati e algoritmi):**
-- Sync layer: AniList GraphQL primaria → fallback MAL REST → seed locale (Kitsu scartato 2026-12-14: ToS §1.3/§4 vietano estrazione; P03 §5.4).
+- Sync layer (decisione 2026-12-14): dataset proprio backbone (seed locale+IA) + arricchimento esterno opportunistico (MAL REST ≤1–2 req/s; Jikan dev/test; AniList post-autorizzazione; Kitsu scartato 2026-12-14: ToS §1.3/§4 vietano estrazione; P03 §5.4/§6.6).
 - Rate limiter client-side (token bucket): AniList 30 req/min degradato (raise non accettati); MAL ≤1–2 req/s (consenso community).
 - Cache transiente TTL 24–48h; NO mirroring permanente/hoarding metadati; immagini hotlink dai CDN provider (coverImage.large/medium AniList; main_picture MAL) — no hosting proprio.
 - DB proprio per dati utente (utenti, watchlist, progressi, voti, review, post/commenti/segnalazioni) + cache metadata-only catalogo.
@@ -266,7 +266,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 - Algoritmo raccomandazioni v1 (spec ridotta): preferenze iniziali + valutazioni/progresso + similarità generi + anime simili (campo `recommendations`); NO utenti simili (→P12.2).
 - Pipeline analytics eventi minimi (T3): click raccomandazioni, interazioni community, spoiler mark → metriche beta P02 §4.3.
 - Servizio moderazione minima (A2): coda segnalazioni, hide/remove, ban.
-- Compliance: clausola 5 AniList (email contact@anilist.co prima del lancio; se negativa MAL diventa primaria — cambia fonte, NON scope); takedown 24h MAL; privacy (no storage dati personali utenti MAL).
+- Compliance: clausola 5 AniList (email contact@anilist.co prima del lancio SE si usa AniList come arricchimento; se negativa → AniList esce dall'arricchimento, backbone invaricato); takedown 24h MAL; privacy (no storage dati personali utenti MAL).
 
 **→ P08 (sviluppo):**
 - P08.2: implementazione sync layer con rate limiter + cache TTL + catena fallback.
@@ -279,7 +279,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 
 - Ogni modifica allo scope v1.0 richiede decisione scritta in §6 di questo file + re-freeze (nuova versione v1.x con data).
 - Le voci Won't rientrano solo tramite: punti roadmap P11/P12 (evoluzioni), decisioni post-MVP documentate; i confini permanenti W12/W13 non sono mai rivedibili.
-- Vincolo dati: se clausola 5 AniList negativa → MAL diventa fonte primaria (cambia la fonte dati, NON lo scope: il catalogo è sempre da sync API provider).
+- Vincolo dati (aggiornato 2026-12-14): catalogo = dataset proprio backbone; se clausola 5 AniList negativa → AniList esce dall'arricchimento (MAL/Jikan restano), scope invariato.
 - Freeze operativo reale a P08: questo documento è lo scope di riferimento; le decisioni finali su Should/Could avvengono a freeze P08 e vanno annotate qui.
 
 ### 5.4 Action items pre-lancio (da P03 — tracking)
@@ -307,6 +307,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 | D8 | Gestione catalogo **NON in release 1** | Catalogo da sync API, non manuale; pannello admin completo differito; sola moderazione minima A2 |
 | D9 | Analytics baseline (T3) = requisito **trasversale Must** | Senza eventi baseline i test H1–H3 in beta non sono misurabili (metriche C2/P02 §4.3) |
 | D10 | Kitsu fallback **scartato** (2026-12-14) | Verifica ToS fallita: §1.3/§4 vietano estrazione in tracker (P03 §5.4); codice P08 KITSU_ENABLED=false |
+| D11 | **Dataset proprio backbone + arricchimento esterno** (decisione 2026-12-14) | P03 D7/§6.6: AniList rischio alto (degradazione 30/min, Regola 5), MAL solido ma approval pre-revenue; DB proprio = catalogo, provider = arricchimento opportunistico |
 
 ---
 

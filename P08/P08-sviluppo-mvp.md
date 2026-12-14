@@ -131,7 +131,7 @@
 | Hashing password | scrypt (node:crypto) | argon2id |
 | JWT | HS256 firma node:crypto | lib JWT + gestione chiavi |
 | Schema | JSONB→TEXT JSON, ISO timestamp | JSONB nativo, indici come §4 |
-| Dati catalogo | seed offline + sync chain con fallback | AniList primaria + MAL fallback live, hotlink CDN immagini |
+| Dati catalogo | dataset proprio backbone + arricchimento esterno | seed offline garantito, arricchimento MAL/Jikan opportunistico, hotlink CDN immagini |
 | Admin auth | `x-admin-token` env (dev) + role DB | auth admin dedicata (sessione/OAuth) + role |
 | Deploy | script locali + CI pwsh | Docker/VPS (~€5–12/mese, P07 §9) |
 
