@@ -10,7 +10,7 @@
 - [x] P08.3 — App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi. → §4
 - [x] P08.4 — Valutazioni/reviews + community base (discussioni e commenti). → §5
 - [x] P08.5 — Integrazione raccomandazioni v1 (P07.5) + classifiche community. → §6
-- [ ] P08.6 — Integrazione finale, demo interna, build installabile. → §7
+- [x] P08.6 — Integrazione finale, demo interna, build installabile. → §7
 
 ## §1 — Contesto e vincoli d'ambiente
 
@@ -101,9 +101,17 @@
 
 **Verificato**: `& P08/ci/run-checks.ps1` → smoke **55 step tutti PASS** (nuovi 16d: feed 200 con items>0 e reasonCode tutti validi; pesi esposti = 0.40/0.30/0.15/0.15; ≥1 item `preference_genre` grazie ai chip Action/Drama vs generi seed; seed-003 aggiunto alla libreria → assente dal feed, poi rimosso; cold start con nuovo utente senza preferenze → feed non vuoto), `SMOKE OK`, `CI OK`.
 
-## §7 — P08.6 Integrazione finale, demo interna, build installabile
+## §7 — P08.6 Integrazione finale, demo interna, build installabile ✅ (2026-12-14)
 
-(da completare)
+**Smoke E2E del flusso MVP completo** (`backend/test/e2e-mvp.js`, 25 step su DB pulito): health → registrazione → preferenze (chip Action/Drama; nota: la PUT richiede **entrambi** `genreChips` e `favoriteAnimeIds`) → sync seed offline (`x-sync-token`, ≥12 item in cache) → feed "Per te" con reasonCode validi → dettaglio del primo item → libreria planned → watching +1 episodio → done → voto 8 riflesso nel detail e in myRatings → classifiche con `source=community` → thread + commento → segnalazione pending → pannello admin (ruolo admin via DB + `x-admin-token`) con resolve `action` → commento hidden rimosso dal thread → seasonal → logout con revoca refresh → GDPR delete → login 401. **Tutti PASS** (`E2E OK`).
+
+**CI aggiornato** (`P08/ci/run-checks.ps1`): syntax-check anche `demo/`, esegue smoke (55 step) **e** e2e-mvp (25 step) → `CI OK`.
+
+**Demo interna scriptata** (`P08/demo/demo.mjs` + `P08/demo/demo.md`): avvia il backend in-process su porta effimera con DB pulito e narra il flusso completo (registrazione demo@anime.test → preferenze → sync seed → feed con motivazioni → tracking → voto → classifiche → community → moderazione → GDPR). Verificata: `=== DEMO completata ===`, es. feed top "Attack on Titan — motivo: preference_genre (score 0.4158)".
+
+**Build installabile** (`P08/mobile/BUILD.md`): prerequisiti (Node ≥22, Android Studio/SDK o EAS, Xcode per iOS), `npm install` pendente rete (vincolo d'ambiente, §1), `npx expo start` + `EXPO_PUBLIC_API_URL` (default `http://10.0.2.2:3000/api/v1` per emulator Android), `npx expo run:android|ios`, EAS build production (APK/A2P, iOS firmata). Il codice sorgente è completo e verificato offline; la build binaria resta pending network come da vincolo.
+
+**Verificato**: `& P08/ci/run-checks.ps1` → smoke 55/55 + e2e 25/25, `SMOKE OK`, `E2E OK`, `CI OK`; `node P08/demo/demo.mjs` → demo completata.
 
 ## §8 — Decisioni e divergenze dev→prod
 
