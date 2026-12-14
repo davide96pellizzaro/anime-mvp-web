@@ -10,7 +10,7 @@
 **Obiettivo del punto:** architettura documentata e pronta al codice (stack, schema DB, API, algoritmo v1), conforme allo scope MVP v1.0 bloccato in P04 e ai vincoli dati di P03.
 
 **Vincoli rigidi ereditati da P03 (dati):**
-1. Sync layer: **AniList GraphQL primaria** (`https://graphql.anilist.co`) → fallback **MAL REST** (`https://api.myanimelist.net/v2`) → seed locale. ~~Kitsu condizionale~~ **SCARTATO (decisione 2026-12-14)**: verifica ToS fallita (§1.3/§4 vietano estrazione in tracker; P03 §5.4 e P09/P09-pre.test-e-beta.md); nel codice P08 lo step kitsu resta con `KITSU_ENABLED=false` (default).
+1. Sync layer (DECISIONE 2026-12-14): **dataset proprio come backbone** (seed locale P08 + completamento IA con guardrail verifica/deduplica) + **arricchimento esterno opportunistico**: MAL REST (`https://api.myanimelist.net/v2`, ≤1–2 req/s, Client ID gratuito) + Jikan (dev/test personale); AniList GraphQL (`https://graphql.anilist.co`) solo dopo autorizzazione email contact@anilist.co (Regola 5 ToU). ~~Kitsu~~ SCARTATO (ToS §1.3/§4; P03 §5.4); nel codice P08 lo step kitsu resta con `KITSU_ENABLED=false` (default) e la catena anilist→mal→kitsu→seed già ricade su seed (backbone).
 2. Rate limit: AniList 90/minNormally ma **degradato a 30/min** (raise non accettati) → token bucket client/server-side; MAL **≤1–2 req/s** → throttle + richieste batch (fields + limit alti); Kitsu throttle conservativo (non pubblicato).
 3. Cache: **TTL 24–48h** su metadati + URL cover; **NO mirroring permanente/hoarding** del catalogo; rimozione entro 24h su takedown MAL.
 4. OAuth2: AniList (Authorization Code / Implicit / Auth Pin) per login utente + sync liste; MAL (Authorization Code Grant + **PKCE**) per update liste utente.
@@ -57,7 +57,7 @@
 | ID | Funzionalità | Requisito architetturale derivato |
 |---|---|---|
 | F1 | Registrazione e profilo | Servizio auth (registrazione email/password, login, refresh token, logout); tab `users` + `preferences`; profilo con voti/review propri |
-| F2 | Catalogo (sync AniList+MAL fallback) | Sync worker con catena fallback (AniList GraphQL → MAL REST → seed locale; Kitsu scartato 2026-12-14), cache metadata-only con TTL 24–48h, rate limiter token bucket |
+| F2 | Catalogo (sync AniList+MAL fallback) | Sync worker backbone-first: dataset proprio (seed+IA) con arricchimento esterno (MAL REST ≤1–2 req/s, Jikan dev; Kitsu scartato 2026-12-14; AniList post-autorizzazione), cache metadata-only con TTL 24–48h, rate limiter token bucket |
 | F3 | Ricerca + filtri avanzati | Endpoint ricerca su catalogo in cache (testo, genere, stagione/anno, format, status, score minimo); filtri live (P06 §4.3) → query parametriche, paginate |
 | F4 | Schede dettaglio (S5 hub) | Endpoint dettaglio con metadati, trama, relazioni (`anime_relations`), cover hotlink, link esterni "Dove vederlo" (F10) |
 | F5 | Watchlist | Tab `watchlist_items` con macchina stati Da vedere → In corso → Visti (P06 §2.4); badge "In corso" sul tab Libreria |

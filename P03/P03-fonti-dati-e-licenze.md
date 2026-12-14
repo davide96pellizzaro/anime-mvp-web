@@ -305,7 +305,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 
 ### 6.3 Vincoli da portare in P07 (architettura tecnica)
 
-1. **Sync architecture:** AniList GraphQL (primary) + MAL REST (fallback) + seed locale. ~~Kitsu (conditional)~~ **SCARTATO 2026-12-14** (ToS vietano estrazione; §5.4). Logic: try AniList first; if rate-limited or unavailable → fallback MAL; if MAL unavailable → seed locale. (Il codice P08 mantiene lo step kitsu con `KITSU_ENABLED=false`.)
+1. **Sync architecture (DECISIONE 2026-12-14): dataset proprio come backbone + arricchimento da siti esterni.** Backbone: seed locale (P08) + completamento con IA (guardrail: verifica/deduplica, niente fatti inventati). Arricchimento esterno opportunistico (non dipendenza): MAL REST ≤1–2 req/s (Client ID gratuito) + Jikan (dev/test personale); AniList solo dopo autorizzazione email contact@anilist.co (Regola 5 ToU). ~~Kitsu~~ SCARTATO (§5.4). Il codice P08 mantiene la catena anilist→mal→kitsu→seed con `KITSU_ENABLED=false`: il fallback seed è già il backbone.
 2. **Rate limiting:** AniList 90/min normally, currently degraded 30/min → implement client-side rate limiter (token bucket); MAL ≤1–2 req/s → throttle + batch requests (fields=all, high limit); Kitsu unpublished → conservative throttle.
 3. **Caching strategy:** TTL-based transient cache (Redis/memory, 24–48h TTL) per metadata + cover URLs; NO permanent catalog mirroring; NO bulk cover download; respect takedown (24h removal).
 4. **OAuth2 integration:** AniList OAuth2 (Authorization Code / Implicit / Auth Pin) for user login + list sync; MAL OAuth2 (Authorization Code Grant + PKCE) for user list updates.
@@ -315,8 +315,8 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 
 ### 6.4 Vincoli da portare in P08 (sviluppo MVP)
 
-1. **P08.2 (Backend core — sync catalogo dalla fonte dati):** implement AniList GraphQL sync (primary) with rate limiter + fallback MAL; cache layer con TTL; OAuth2 per user sync.
-2. **P08.3 (App schermate base):** catalogo + ricerca+filtri + schede dettaglio + Libreria + tracking episodi → data from sync layer (AniList primary, MAL fallback).
+1. **P08.2 (Backend core — catalogo):** backbone = dataset proprio (seed + IA enrichment) con cache layer TTL; arricchimento esterno opportunistico MAL REST (rate limiter ≤1–2 req/s) + Jikan dev/test; AniList solo dopo autorizzazione (Regola 5); OAuth2 per user sync.
+2. **P08.3 (App schermate base):** catalogo + ricerca+filtri + schede dettaglio + Libreria + tracking episodi → data dal catalogo backbone (dataset proprio; arricchimento MAL/Jikan opportunistico).
 3. **Image display:** use `coverImage.large`/`medium` URLs from AniList (o MAL `main_picture`) directly; no own image hosting.
 4. **Compliance:** respect AniList ToS point 5 (chiarimento prima del lancio); MAL 24h takedown; no personal data storage beyond auth necessity.
 
@@ -354,14 +354,14 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 
 **Valutazione:** l'intuizione di Davide è corretta. AniList non è una primaria affidabile per un tracker concorrente (Regola 5 + degradazione + possibile IP block); MAL è il fallback più solido ma richiede approval prima dei ricavi. Dipendere da fonti esterne è un rischio di critical path per il prodotto.
 
-**Strategia dati raccomandata (da confermare a Davide):**
+**Strategia dati ADOTTATA (decisione Davide 2026-12-14):**
 1. **Dataset proprio come backbone**: seed P08 → catalogo proprio curato (+contributi utenti futuri). Il prodotto funziona anche se AniList/MAL limitano o rifiutano le richieste.
 2. **IA per completamento rapido**: metadata assistiti (descrizioni, generi, relazioni, stagioni) con guardrail: niente fatti inventati (date/controlli episodi) — l'IA propone, il sistema verifica/deduplica; titoli normalizzati.
 3. **Arricchimento esterno opportunistico** (non dipendenza): MAL (Client ID, 1–2 req/s) + Jikan (test personali) quando disponibili; AniList solo dopo email di autorizzazione (Regola 5).
 4. **Immagini**: hotlink dai CDN provider (policy §4.2 invariata: no hosting permanente, cache TTL 24–48h, takedown 24h).
 5. **Streaming ("dove guardare")**: TMDB escluso (§5.5) → niente watch/providers via TMDB commercialmente; opzione = link esterni diretti alle piattaforme legali (AniList supporta external links), mai streaming in-app senza licenze (out of scope).
 
-**Esito:** il sync esterno diventa "bonus" e non prerequisito; il dataset proprio + IA è la strategia principale per partire subito.
+**Esito:** il sync esterno diventa "bonus" e non prerequisito; il dataset proprio + IA è la strategia principale per partire subito. **Davide ha confermato (2026-12-14): ADOTTATA — dataset proprio backbone + arricchimento da siti esterni (MAL/Jikan; AniList solo dopo autorizzazione email).**
 
 ## 7. Decisioni ed esiti take-away
 
@@ -373,13 +373,14 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 - **D5** — Image policy = **hotlink dai CDN provider, NO hosting proprio permanente**. *Perché:* AniList ToS point 2 (no backup/storage) + point 3 (no hoarding); MAL non concede poster image rights; copyright risk (posters = publisher artwork). Costo €0.
 - **D6** — Stima costi dati per MVP = **~€0–5/month (trascurabile)**. API free, images from CDN, metadata cache negligible. Main cost = infra (P07.8) + engineering (sync/cache) + compliance time.
 
-**Esiti take-away:**
+- **D7** — **Strategia dati (decisione Davide 2026-12-14): dataset proprio come backbone + arricchimento da siti esterni.** *Perché:* AniList rischio alto (degradazione 30/min, raise non accettati, 429 con timeout 1 min, possibile IP block, Regola 5 ToU per tracker concorrenti); MAL solido ma written authorization solo pre-revenue; dipendere da fonti esterne = critical path rischioso. *Come:* seed P08 → catalogo proprio curato + IA di completamento (guardrail: verifica/deduplica, niente fatti inventati su date/episodi); arricchimento MAL (Client ID, ≤1–2 req/s) + Jikan (dev/test); AniList solo dopo email autorizzazione contact@anilist.co; immagini hotlink dai CDN (§4.2). Dettaglio §6.6.
+- **Esiti take-away:**
 - **E1** — Inventario completato: 8 candidati identificati e valutati (§2), con status termini per ciascuno.
 - **E2** — Confronto API documentato: campi, rate limit, costo, termini, affidabilità per ogni candidato (§3).
 - **E3** — Image policy decisa: hotlink, no hosting proprio, costi €0, diritti non trasferiti via API (§4).
 - **E4** — Verifica legale completata: AniList clausola 5 CRITICAL (azione richiesta); MAL commercial authorization path; Jikan dev-only; Kitsu conditional; TMDB excluded; Simkl/Trakt alternatives (§5).
 - **E5** — Decisione fonti: AniList primary + MAL fallback + Kitsu conditional fallback; costi stimati ~€0–5/month; vincoli P07/P08 documentati; action items prima del lancio (§6).
-- **E6** — C1 (P02 hard constraint) Soddisfatta: **fattibilità dati CONFIRMATA** — catalogo+immagini da fonti lecite/licenziate (AniList free, MAL official beta free, Kitsu free reads). Non è un no-go/pivot trigger. MA con condizioni: clausola 5 AniList da chiarire, MAL authorization before revenue, Kitsu terms da verificare.
+- **E6** — C1 (P02 hard constraint) Soddisfatta: **fattibilità dati CONFIRMATA** — catalogo+immagini da fonti lecite/licenziate (AniList free, MAL official beta free, Kitsu free reads). Non è un no-go/pivot trigger. MA con condizioni: clausola 5 AniList da chiarire, MAL authorization before revenue, Kitsu terms verificati → scartato (2026-12-14).
 - **E7** — C5 (P02 constraint) Soddisfatta: **NON competere sulla dimensione DB** → usiamo API esistenti (AniList 20K+ anime, MAL ~20M utenti DB) + cache propria, non DB nativo da zero.
 
 **Prossimo punto consigliato:** P04 (scope MVP) + P05 (modello business) → gate **G3**.
