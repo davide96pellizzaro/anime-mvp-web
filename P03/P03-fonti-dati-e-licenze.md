@@ -1,4 +1,4 @@
-﻿# P03 — Fonti dati e licenze
+# P03 — Fonti dati e licenze
 
 **Punto:** P03 · **Fase blueprint:** 3 (Dati e fattibilità) · **File:** `P03/P03-fonti-dati-e-licenze.md`
 **Stato:** ✅ COMPLETATO — tutte le sotto-fasi eseguite; decisione registrata in §6, gate G2 superato
@@ -106,7 +106,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 |---|---|---|---|
 | **AniList** | ✅ `coverImage { extraLarge, large, medium }` — URL CDN AniList | **No esplicito** — i termini non concedono rights on cover images; ToS point 2 prohibits backup/data storage → no permanent mirroring | Hotlink from AniList CDN per display within app using API; do not bulk-download covers |
 | **MAL** | ✅ Image URLs via API (main_picture, image_url?) | **No** — forum MAL 2023 (topicid=2110107): "I would like to understand whether MyAnimeList is licensing the rights to the anime poster images vended through the API" → answer directs to agreement/helpdesk; no rights transfer stated | Posters are copyrighted artwork owned by production committees/publishers; MAL displays them under their own arrangements; third-party re-hosting carries infringement risk |
-| **Kitsu** | ✅ Artwork/poster images (bytetools) | **Unverified** — commercial terms unclear | Cannot confirm image usage rights without verification |
+| **Kitsu** | ✅ Artwork/poster images (bytetools) | **Unverified** — commercial terms unclear | Resolved 2026-12-14: termini non conformi → Kitsu scartato |
 | **TMDB** | ✅ Backdrop/poster images | **No** — API terms explicitly prohibit: "no use of TMDB as an image hosting service for banner advertisements, graphics"; cache ≤ 6 months; no derivatives | Excluded for commercial app anyway |
 
 **Conclusione diritti:** le cover images sono artwork copyrightato dei production committee/publisher. Le API le servono per display within integrated apps, ma **non trasferiscono rights di ridistribuzione o re-hosting**. L'uso come "image hosting service" (TMDB) è esplicitamente vietato. AniList vieta backup/data storage + hoarding. MAL non concede rights on poster images via API.
@@ -155,7 +155,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 
 **Rate Limit Raise:** non attualmente accettate (WARNING docs.anilist.co/guide/rate-limiting). Email contact@anilist.co con: username, rate limit desired, description, links, evidence.
 
-**⚠️ Azione richiesta prima del lancio:** contattare contact@anilist.co per chiarire se il nostro app (community-driven discovery + tracking + anti-spoiler + recommendations-on-progress + future shop) rientra nella clausola "competing, non-complementary services of the same nature" o è "complementary". Se AniList risponde negativamente → drop AniList, rely su MAL + Kitsu (after verification).
+**⚠️ Azione richiesta prima del lancio:** contattare contact@anilist.co per chiarire se il nostro app (community-driven discovery + tracking + anti-spoiler + recommendations-on-progress + future shop) rientra nella clausola "competing, non-complementary services of the same nature" o è "complementary". Se AniList risponde negativamente → drop AniList, rely su MAL + seed (Kitsu scartato 2026-12-14).
 
 ### 5.2 MAL API ufficiale — API License and Developer Agreement (myanimelist.net/static/apiagreement.html, Last Modified August 8, 2019)
 
@@ -204,7 +204,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 - aiometadata: "Not verified (no published API terms found/reachable on 14 Nov 2026)."
 - base URL https://kitsu.io/api/edge (JSON:API), free keyless public reads, OAuth2 Bearer for writes.
 - No published rate limits.
-- **Decisione: Kitsu = conditional fallback. MUST verify commercial terms before production reliance. If verification fails → drop.**
+- **DECISIONE (2026-12-14): Kitsu SCARTATO (drop definitivo).** Verifica completata: ToS v1.0 Dic 2016 (mirror github.com/SonGorLick/kitsu-web/blob/the-future/markdown/terms.md) §1.3 vieta uso commerciale/copia del "Kitsu Content" separatamente dal servizio e il copying su altri siti/webpage; §4 vieta data mining/scraping senza consenso scritto e subordina l'uso dell'API a termini separati "available upon request". Test live api.kitsu.io/api/edge → HTTP 406 content-negotiation (nessun auth gate, tecnicamente keyless) ma l'estrazione in un tracker proprio viola i ToS → drop confermato. Traccia controlli completa: P09/P09-pre.test-e-beta.md sez. 5–6. Codice P08: `KITSU_ENABLED=false` (default, non toccato).
 
 ### 5.5 TMDB — Esclusa per commercial use
 
@@ -226,7 +226,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 | **AniList** | ✅ Verificati (docs.anilist.co) | ⚠️ No backup/storage; no hoarding; **competing services prohibited** (clausola 5) | Naming guidelines (no AniList/AniChart alone) | No hoarding/mass collection | No MAL personal data storage mentioned | **CONDITIONAL** — clausola 5 da chiarire prima del lancio |
 | **MAL ufficiale** | ✅ Verificati (apiagreement.html) | No derivatives without authorization; no commercial revenue without written authorization | Attribute MyAnimeList as source (Company Marks) | Scraping prohibited | No storing MAL user personal data; 24h takedown | **OK for non-commercial MVP**; written authorization needed before revenue |
 | **Jikan** | ❌ Non verificati | Scrapa MAL → MAL vieta scraping | — | Basis scraping = risk | — | **DEV-ONLY ONLY** — disabled in commercial |
-| **Kitsu** | ❌ Non verificati | Unverified | Unverified | — | — | **CONDITIONAL** — verify before production |
+| **Kitsu** | ❌ Non verificati | Unverified | Unverified | — | — | **SCARTATO (2026-12-14)** — verifica fallita: ToS §1.3/§4 vietano estrazione |
 | **TMDB** | ✅ Verificati | NO commercial use without agreement; cache ≤ 6 months; no derivatives | Logo + notice mandatory | — | No ML/AI training | **EXCLUDED** for commercial app |
 | **Simkl** | ✅ Verificati (api.simkl.org) | Free < $150/month; attribution obbligatoria (visible Simkl link) | Visible "Simkl" attribution linking each item | — | — | Alternative — not primary (multi-media) |
 | **Trakt** | ✅ Verificati | Standard tier free commercial; no catalog copies; stop artwork when integration ends | State app uses Trakt, not endorsed | — | — | Alternative — not primary (anime partial) |
@@ -268,7 +268,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 - Commercial revenue requires written authorization.
 - Poster image rights NOT licensed via API (forum 2023) → display via API OK, re-hosting risky.
 
-**FALLBACK 2 (condizionale): Kitsu** (`https://kitsu.io/api/edge`)
+**FALLBACK 2: Kitsu — SCARTATO (decisione 2026-12-14, ToS §1.3/§4)** (`https://kitsu.io/api/edge`)
 
 *Perché:*
 - Free, keyless public reads, JSON:API, full anime+manga DB with artwork/posters.
@@ -305,7 +305,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 
 ### 6.3 Vincoli da portare in P07 (architettura tecnica)
 
-1. **Sync architecture:** AniList GraphQL (primary) + MAL REST (fallback) + Kitsu (conditional). Logic: try AniList first; if rate-limited or unavailable → fallback MAL; if MAL unavailable → Kitsu (after terms verification).
+1. **Sync architecture:** AniList GraphQL (primary) + MAL REST (fallback) + seed locale. ~~Kitsu (conditional)~~ **SCARTATO 2026-12-14** (ToS vietano estrazione; §5.4). Logic: try AniList first; if rate-limited or unavailable → fallback MAL; if MAL unavailable → seed locale. (Il codice P08 mantiene lo step kitsu con `KITSU_ENABLED=false`.)
 2. **Rate limiting:** AniList 90/min normally, currently degraded 30/min → implement client-side rate limiter (token bucket); MAL ≤1–2 req/s → throttle + batch requests (fields=all, high limit); Kitsu unpublished → conservative throttle.
 3. **Caching strategy:** TTL-based transient cache (Redis/memory, 24–48h TTL) per metadata + cover URLs; NO permanent catalog mirroring; NO bulk cover download; respect takedown (24h removal).
 4. **OAuth2 integration:** AniList OAuth2 (Authorization Code / Implicit / Auth Pin) for user login + list sync; MAL OAuth2 (Authorization Code Grant + PKCE) for user list updates.
@@ -324,7 +324,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 
 1. **Contattare contact@anilist.co** per chiarire la clausola 5 (competing services) — in caso negativo → drop AniList e MAL diventa la primaria.
 2. **Richiedere rate limit raise** a contact@anilist.co (currently not accepted — WARNING; may change over time).
-3. **Verificare termini commerciali Kitsu** before any production reliance (shipapis.dev says confirm before paid product).
+3. ~~Verificare termini commerciali Kitsu~~ → **DONE 2026-12-14: verifica fallita, Kitsu SCARTATO** (ToS §1.3/§4 vietano estrazione in tracker; vedi §5.4 nota decisione e P09/P09-pre.test-e-beta.md).
 4. **Ottenere written authorization da MAL** (Customer Support Form) before any revenue (premium/subscriptions per P05/P11). For MVP phase (free + non-invasive ads), non-commercial under MAL §1(i) → no authorization needed.
 5. **Confermare policy immagini** con MAL/AniList per commercial use (forum 2023: poster rights not licensed via API → get written confirmation).
 
@@ -335,7 +335,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 **Decisioni (P03):**
 - **D1** — Fonte primaria = **AniList GraphQL API** (free, rich data, OAuth2, idMal cross-ref, developer-friendly). *Perché:* alignment con P01 positioning (discovery + social), free access, flexible queries, active ecosystem. *Condizione:* clausola 5 (competing services) da chiarire prima del lancio.
 - **D2** — Fallback 1 = **MAL API ufficiale** (canonical DB, OAuth2, non-commercial path clean for MVP). *Perché:* DB più grande/canonico, official beta, non-commercial use allowed without authorization, scalability path (written authorization before revenue). *Vincoli:* informal rate limits, 24h takedown, no personal data storage, commercial revenue needs authorization.
-- **D3** — Fallback 2 (condizionale) = **Kitsu** (free JSON:API, full anime+manga DB). *Perché:* free, keyless reads, artwork/posters. *Condizione:* termini commerciali NON verificati → verify before production; if fails → drop.
+- **D3** — Fallback 2 (condizionale) = **Kitsu** (free JSON:API, full anime+manga DB). *Perché:* free, keyless reads, artwork/posters. *Condizione:* termini commerciali NON verificati → verify before production; if fails → drop. **Esito 2026-12-14: verifica fallita (ToS §1.3/§4) → Kitsu DROPped; sync chain diventa anilist→mal→seed.**
 - **D4** — Escluse: TMDB (no commercial use without agreement, weak anime), Jikan (scrapes MAL, terms unverified, dev-only), Anime-Planet (no public API). Simkl/Trakt = alternative non-primary (multi-media, attribution burden).
 - **D5** — Image policy = **hotlink dai CDN provider, NO hosting proprio permanente**. *Perché:* AniList ToS point 2 (no backup/storage) + point 3 (no hoarding); MAL non concede poster image rights; copyright risk (posters = publisher artwork). Costo €0.
 - **D6** — Stima costi dati per MVP = **~€0–5/month (trascurabile)**. API free, images from CDN, metadata cache negligible. Main cost = infra (P07.8) + engineering (sync/cache) + compliance time.
@@ -365,7 +365,7 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 - **Condizioni aperte (da portare in P04/P05/P07/P08 e prima del lancio):**
   - Chiarimento clausola 5 AniList (contact@anilist.co) prima del lancio → in caso negativo, MAL diventa la primaria.
   - Written authorization MAL (Customer Support Form) before any revenue (P05/P11 premium/subscriptions).
-  - Verifica termini commerciali Kitsu before production reliance.
+  - ~~Verifica termini commerciali Kitsu~~ → done 2026-12-14: verifica fallita, **Kitsu scartato** (§5.4; catena sync diventa anilist→mal→seed).
   - Conferma policy immagini con MAL/AniList for commercial use.
 - **Nota:** le condizioni sopra sono action items operativi, non blocchi al gate G2 (G2 richiede fonte+fallback+licenze verificate+costo stimato → tutti presenti in questo file). Le autorizzazioni richieste sono da eseguire prima del lancio (P10), non prima di P04/P05.
 

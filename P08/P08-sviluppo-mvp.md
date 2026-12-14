@@ -153,4 +153,4 @@ Criterio di done P08 (ROADMAP): **tutte le must di P04 funzionanti**. Stato al 2
 | A2 Moderazione minima | ✅ | coda segnalazioni, resolve/action con nascondi contenuto + moderation_actions; pannello admin completo differito (come da P04 A2); smoke step 41–45 |
 | T3 Analytics baseline (trasversale) | ✅ | `analytics_events` dedup client_event_id; eventi search/feed_view/add_to_library/episode_track; POST /me/events; smoke 16e |
 
-**Note oneste:** build binaria Android/iOS pending network (codice completo e verificato offline, build guide in `P08/mobile/BUILD.md`); condizioni pre-lancio aperte da altri punti (C-G4-1 test utenti reali → P09, chiarimento clausola 5 AniList, verifica termini Kitsu, autorizzazione MAL pre-revenue) non toccate da P08.
+**Note oneste:** build binaria Android/iOS pending network (codice completo e verificato offline, build guide in `P08/mobile/BUILD.md`); condizioni pre-lancio aperte da altri punti (C-G4-1 test utenti reali → P09, chiarimento clausola 5 AniList, Kitsu scartato 2026-12-14 (ToS vietano estrazione), autorizzazione MAL pre-revenue) non toccate da P08.

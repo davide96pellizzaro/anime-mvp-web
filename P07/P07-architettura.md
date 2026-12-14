@@ -10,7 +10,7 @@
 **Obiettivo del punto:** architettura documentata e pronta al codice (stack, schema DB, API, algoritmo v1), conforme allo scope MVP v1.0 bloccato in P04 e ai vincoli dati di P03.
 
 **Vincoli rigidi ereditati da P03 (dati):**
-1. Sync layer: **AniList GraphQL primaria** (`https://graphql.anilist.co`) → fallback **MAL REST** (`https://api.myanimelist.net/v2`) → **Kitsu condizionale** (termini commerciali da verificare prima dell'uso production).
+1. Sync layer: **AniList GraphQL primaria** (`https://graphql.anilist.co`) → fallback **MAL REST** (`https://api.myanimelist.net/v2`) → seed locale. ~~Kitsu condizionale~~ **SCARTATO (decisione 2026-12-14)**: verifica ToS fallita (§1.3/§4 vietano estrazione in tracker; P03 §5.4 e P09/P09-pre.test-e-beta.md); nel codice P08 lo step kitsu resta con `KITSU_ENABLED=false` (default).
 2. Rate limit: AniList 90/minNormally ma **degradato a 30/min** (raise non accettati) → token bucket client/server-side; MAL **≤1–2 req/s** → throttle + richieste batch (fields + limit alti); Kitsu throttle conservativo (non pubblicato).
 3. Cache: **TTL 24–48h** su metadati + URL cover; **NO mirroring permanente/hoarding** del catalogo; rimozione entro 24h su takedown MAL.
 4. OAuth2: AniList (Authorization Code / Implicit / Auth Pin) per login utente + sync liste; MAL (Authorization Code Grant + **PKCE**) per update liste utente.
@@ -57,7 +57,7 @@
 | ID | Funzionalità | Requisito architetturale derivato |
 |---|---|---|
 | F1 | Registrazione e profilo | Servizio auth (registrazione email/password, login, refresh token, logout); tab `users` + `preferences`; profilo con voti/review propri |
-| F2 | Catalogo (sync AniList+MAL fallback) | Sync worker con catena fallback (AniList GraphQL → MAL REST → Kitsu condizionale), cache metadata-only con TTL 24–48h, rate limiter token bucket |
+| F2 | Catalogo (sync AniList+MAL fallback) | Sync worker con catena fallback (AniList GraphQL → MAL REST → seed locale; Kitsu scartato 2026-12-14), cache metadata-only con TTL 24–48h, rate limiter token bucket |
 | F3 | Ricerca + filtri avanzati | Endpoint ricerca su catalogo in cache (testo, genere, stagione/anno, format, status, score minimo); filtri live (P06 §4.3) → query parametriche, paginate |
 | F4 | Schede dettaglio (S5 hub) | Endpoint dettaglio con metadati, trama, relazioni (`anime_relations`), cover hotlink, link esterni "Dove vederlo" (F10) |
 | F5 | Watchlist | Tab `watchlist_items` con macchina stati Da vedere → In corso → Visti (P06 §2.4); badge "In corso" sul tab Libreria |
@@ -85,7 +85,7 @@
 | **Privacy/GDPR** | Dati personali minimi (email, username, contenuti); **no storage dati personali MAL**; analytics pseudonomizzata; delete account + export dati su richiesta; privacy policy in P10.2 | Vincolo P03 §5.2 |
 | **Accessibilità** | WCAG 2.1 AA: contrasto ≥4.5:1, target ≥44pt, screen-reader IT, dynamic type 200% | P06 §5.9 |
 | **Osservabilità** | Log strutturati, health endpoint, error tracking (Sentry free tier o equivalente), metriche T3 | — |
-| **Compliance dati** | Clausola 5 AniList risolta pre-lancio (email contact@anilist.co); se negativa → MAL primaria (cambia fonte, non scope); Kitsu escluso finché termini non verificati | P03 §6.5 action items |
+| **Compliance dati** | Clausola 5 AniList risolta pre-lancio (email contact@anilist.co); se negativa → MAL primaria (cambia fonte, non scope); Kitsu scartato definitivamente (2026-12-14: ToS verificati, non conformi) | P03 §6.5 action items |
 
 > Verifica done-criteria P07.1: requisiti funzionali mappati a requisiti architetturali + NFR con target verificabili. ✅
 
@@ -248,7 +248,7 @@ users ──1 user_preferences (chips generi ≤5, favoriti)
 
 - `GET /auth/providers/anilist/start` → redirect AniList Authorization Code (o Auth Pin); `GET /auth/providers/anilist/callback` → linkage account + sync liste (P03 §6.3 pt.4).
 - MAL: Authorization Code Grant + **PKCE** (client_id 32 byte, secret 64 byte) analogo, per update liste utente.
-- Kitsu: Bearer OAuth solo se termini verificati (condizionale).
+- Kitsu: scartato (decisione 2026-12-14); Bearer OAuth mai richiesto.
 
 ### 5.8 Sincronia community
 
@@ -381,7 +381,7 @@ P12.3: moderazione anti-spoiler avanzata (keyword/detect automatici, discussioni
         │                         └──► [Admin web React/Vite] (stesso host, route /admin)
         ▼
 [CDN provider per immagini: hotlink AniList/MAL — nessun hosting proprio]
-[Upstream: AniList GraphQL (prima) → MAL REST (fallback) → Kitsu (condizionale)]
+[Upstream: AniList GraphQL (prima) → MAL REST (fallback) → seed locale (Kitsu scartato 2026-12-14)]
 ```
 
 Tutto su **1 VPS (Docker Compose)**: backend + worker + Postgres + Redis + admin static. SSL via Let's Encrypt. Domain ~€10/anno.
@@ -392,7 +392,7 @@ Tutto su **1 VPS (Docker Compose)**: backend + worker + Postgres + Redis + admin
 |---|---|---|---|
 | AniList GraphQL | Fonte primaria catalogo + OAuth utente | €0 | 30/min degradato (raise non accettati); clausola 5 da chiarire pre-lancio |
 | MAL API v2 | Fallback + OAuth PKCE sync liste | €0 | ≤1–2 req/s; written authorization solo prima di revenue (P05/P11) |
-| Kitsu | Fallback condizionale | €0 | Uso production solo dopo verifica termini |
+| Kitsu | ~~Fallback condizionale~~ **SCARTATO (2026-12-14)** | €0 | ToS §1.3/§4 vietano estrazione; KITSU_ENABLED=false |
 | CDN provider (AniList/MAL) | Immagini via hotlink | €0 | Nessun download/hosts proprio (P03 §4.2) |
 | Email transazionale | Notify autore su remove/ban | Free tier (Resend/Breumont) | ~0 per MVP |
 | Error tracking | Sentry free tier o equivalente | €0 | — |
@@ -475,4 +475,4 @@ Sensitivity: 10× utenti → stesso VPS regge (cache+indici); oltre soglia (§9.
 
 **Carry-forward verso P08 (sviluppo MVP):** implementare sync layer (§3 D2/§4 cache), API (§5), scoring (§6), componenti/token P06 (§3.2), eventi T3 (§4); freeze decisioni Should/Could a P08 (P04 §5.3).
 
-**Azioni pre-lancio non bloccanti G5 (da P03 §6.5):** chiarimento clausola 5 AniList (email contact@anilist.co; se negativa → MAL primaria), verifica termini Kitsu, written authorization MAL solo prima di revenue (timing P05/P11), conferma policy immagini hotlink. Condizione C-G4-1 (test utenti reali) resta aperta verso P09.
+**Azioni pre-lancio non bloccanti G5 (da P03 §6.5):** chiarimento clausola 5 AniList (email contact@anilist.co; se negativa → MAL primaria), ~~verifica termini Kitsu~~ (risolta 2026-12-14: Kitsu scartato, ToS vietano estrazione), written authorization MAL solo prima di revenue (timing P05/P11), conferma policy immagini hotlink. Condizione C-G4-1 (test utenti reali) resta aperta verso P09.

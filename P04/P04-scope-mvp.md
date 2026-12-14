@@ -13,7 +13,7 @@
 Questo file è autocontenuto: contiene input, vincoli e criteri senza dipendere dalla memoria della chat.
 
 - **Obiettivo P04:** bloccare **cosa contiene la release 1** dell'app (voce checklist Fase 1 blueprint: «Definire le funzionalità della prima versione» → coperta da P04, ROADMAP §5).
-- **Vincolo dati rigido (P03 D1–D6):** catalogo = sync da **AniList GraphQL (primaria)** + fallback **MAL REST**; immagini **hotlink dai CDN provider** (no hosting proprio, no mirroring permanente, no hoarding); rate limit AniList attualmente **30 req/min** (degradato, raise non accettati); **clausola 5 AniList** (servizi *competing, non-complementary services of the same nature*) da chiarire con contact@anilist.co **prima del lancio** — se negativa, MAL diventa primaria (cambia la fonte dati, **non lo scope**). Kitsu = fallback condizionale (termini commerciali da verificare).
+- **Vincolo dati rigido (P03 D1–D6):** catalogo = sync da **AniList GraphQL (primaria)** + fallback **MAL REST**; immagini **hotlink dai CDN provider** (no hosting proprio, no mirroring permanente, no hoarding); rate limit AniList attualmente **30 req/min** (degradato, raise non accettati); **clausola 5 AniList** (servizi *competing, non-complementary services of the same nature*) da chiarire con contact@anilist.co **prima del lancio** — se negativa, MAL diventa primaria (cambia la fonte dati, **non lo scope**). Kitsu = **scartato** (decisione 2026-12-14: verifica ToS fallita — §1.3/§4 vietano estrazione in tracker; vedi P03 §5.4; nel codice P08 resta `KITSU_ENABLED=false`).
 - **Vincolo di mercato (P02):** non competere con MAL sulla dimensione del DB (~20M utenti) → usare API esistenti + cache propria (C5). Differenzianti da coprire nella release 1: community strutturata (gap 1), anti-spoiler (gap 3), raccomandazioni sul progresso reale (gap 2). Ipotesi **H1–H3 da testare in beta P09 (condizione C2)** → la release 1 deve contenere i moduli necessari a testarle (piattaforma unica, controllo spoiler, raccomandazioni su progresso).
 - **Vincolo di prodotto (P01 D4):** priorità MVP = **scoperta + tracking** come valore immediato; community/anti-spoiler come differenziante di medio termine. Personas operative: Giulia (occasionale), Marco (hardcore), Sara (seguace stagioni). Posizionamento: «anime-first, community-driven».
 - **Definizione di done (ROADMAP §3 P04):** le 4 sotto-fasi P04.1–P04.4 eseguite e riportate in questo file; documento di scope **bloccato** e pronto da riportare in P06, P07, P08.
@@ -258,7 +258,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 - Onboarding con preferenze iniziali (input F8) da progettare come flusso a basso attrito.
 
 **→ P07 (architettura dati e algoritmi):**
-- Sync layer: AniList GraphQL primaria → fallback MAL REST → Kitsu condizionale (verifica termini prima di uso production).
+- Sync layer: AniList GraphQL primaria → fallback MAL REST → seed locale (Kitsu scartato 2026-12-14: ToS §1.3/§4 vietano estrazione; P03 §5.4).
 - Rate limiter client-side (token bucket): AniList 30 req/min degradato (raise non accettati); MAL ≤1–2 req/s (consenso community).
 - Cache transiente TTL 24–48h; NO mirroring permanente/hoarding metadati; immagini hotlink dai CDN provider (coverImage.large/medium AniList; main_picture MAL) — no hosting proprio.
 - DB proprio per dati utente (utenti, watchlist, progressi, voti, review, post/commenti/segnalazioni) + cache metadata-only catalogo.
@@ -272,7 +272,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 - P08.2: implementazione sync layer con rate limiter + cache TTL + catena fallback.
 - P08.3: schermate realizzate sul sync layer; display immagini via hotlink URL.
 - Compliance nel build: handling takedown 24h, privacy MAL, monitoring clausola 5.
-- Kitsu: usare solo se termini commerciali verificati (action item pre-lancio).
+- ~~Kitsu: usare solo se termini commerciali verificati~~ → **scartato 2026-12-14** (verifica fallita: ToS §1.3/§4; vedi P03 §5.4).
 - Set Should/Could: implementare in ordine MoSCoW; freeze delle decisioni a P08 (Should entrano se capacità; Could solo residua).
 
 ### 5.3 Change control (gestione modifiche allo scope)
@@ -285,7 +285,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 ### 5.4 Action items pre-lancio (da P03 — tracking)
 
 1. Email contact@anilist.co: chiarimento clausola 5 (servizi *competing, non-complementary of the same nature*) + richiesta raise rate limit (30→90/min).
-2. Verifica termini commerciali Kitsu (se non conformi → escludere dal fallback).
+2. ~~Verifica termini commerciali Kitsu~~ → done 2026-12-14: NON conformi → Kitsu escluso definitivamente dal fallback (scartato).
 3. Conferma policy immagini hotlink con MAL/AniList (no mirroring permanente).
 4. Written authorization MAL §3(a)(xiv): necessaria solo prima di qualsiasi revenue (timing = P05/P11, non MVP).
 
@@ -306,7 +306,7 @@ La release 1 deve contenere i moduli per testare H1–H3 fin dal giorno 1 della 
 | D7 | Confini permanenti: **no streaming contenuti, no monetizzazione dati B2B** | P01 §5 (solo link esterni, no piracy); P02 D4 (evitare percezione MAL) |
 | D8 | Gestione catalogo **NON in release 1** | Catalogo da sync API, non manuale; pannello admin completo differito; sola moderazione minima A2 |
 | D9 | Analytics baseline (T3) = requisito **trasversale Must** | Senza eventi baseline i test H1–H3 in beta non sono misurabili (metriche C2/P02 §4.3) |
-| D10 | Kitsu fallback **condizionale** | Termini commerciali non verificati (P03 action item); uso production solo dopo verifica |
+| D10 | Kitsu fallback **scartato** (2026-12-14) | Verifica ToS fallita: §1.3/§4 vietano estrazione in tracker (P03 §5.4); codice P08 KITSU_ENABLED=false |
 
 ---
 
