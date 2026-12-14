@@ -330,6 +330,39 @@ L'API AniList GraphQL espone i seguenti campi per il tipo `Media` (anime o manga
 
 ---
 
+### 6.6 Valutazione rischio sync esterno e strategia dati (2026-12-14)
+
+**Domanda (Davide):** AniList/MAL possono creare problemi limitando o rifiutando le richieste? Se sì, conviene partire con il dataset proprio e completarlo con l'IA il più velocemente possibile?
+
+**Evidence (verificata 2026-12-14):**
+
+**AniList — rischio tecnico ALTO + divieto legale nel nostro caso:**
+- Limite normale 90/min ma **degradato a 30/min** (misura temporale); raise richiesti e **non accettati** (WARNING docs.anilist.co/guide/rate-limiting).
+- Oltre il limite → **429 + timeout 1 minuto** (Retry-After / X-RateLimit-Reset); burst limiter separato.
+- In severe outages: API **temporaneamente disabilitata** (403) e "In very rare cases, AniList may **block your IP address**" (docs.anilist.co/guide/considerations).
+- Legale: Regola 5 ToU vieta l'uso in tracker concorrenti (il nostro caso); il mirror gitbook riporta "Competing services **may be authorized on request** if they provide significant sustained integration/syncing" → l'email a contact@anilist.co è l'unica strada prima del lancio (azione già aperta §6.5).
+- Commerciale: gratis < $150/mese revenue; > $150/mese → commercial license via email.
+
+**MAL — rischio MEDIO-BASSO:**
+- Nessun rate limit ufficiale pubblicato; staff MAL (club 13727): "no official guidelines... suggest no more than **1–2 HTTP requests per second** from the same IP", preferire richieste più grandi (fields + limit alti). Consenso pratico dell'ecosistema: ≤1–2 req/s.
+- Beta ufficiale stabile dal 2021; app tracker ufficiali (AniSearch, Aniyomi) usano MAL senza blocchi → tolleranza all'uso tracker.
+- Legale: written authorization solo **prima dei ricavi** (§5.2); per MVP non-commerciale nessuna autorizzazione serve.
+
+**Jikan:** gratis, senza key, 3 req/s / 60 min — MA scraping non ufficiale di MAL → solo dev/test personali (§5.3), non production.
+
+**Connettività dall'ambiente agente:** AniList e MAL **irraggiungibili dalla sandbox** ("Connessione sottostante chiusa", test live 2026-12-14 su graphql.anilist.co e api.myanimelist.net/v2) → i test di sync live vanno eseguiti sulla PC di Davide; i docs restano raggiungibili.
+
+**Valutazione:** l'intuizione di Davide è corretta. AniList non è una primaria affidabile per un tracker concorrente (Regola 5 + degradazione + possibile IP block); MAL è il fallback più solido ma richiede approval prima dei ricavi. Dipendere da fonti esterne è un rischio di critical path per il prodotto.
+
+**Strategia dati raccomandata (da confermare a Davide):**
+1. **Dataset proprio come backbone**: seed P08 → catalogo proprio curato (+contributi utenti futuri). Il prodotto funziona anche se AniList/MAL limitano o rifiutano le richieste.
+2. **IA per completamento rapido**: metadata assistiti (descrizioni, generi, relazioni, stagioni) con guardrail: niente fatti inventati (date/controlli episodi) — l'IA propone, il sistema verifica/deduplica; titoli normalizzati.
+3. **Arricchimento esterno opportunistico** (non dipendenza): MAL (Client ID, 1–2 req/s) + Jikan (test personali) quando disponibili; AniList solo dopo email di autorizzazione (Regola 5).
+4. **Immagini**: hotlink dai CDN provider (policy §4.2 invariata: no hosting permanente, cache TTL 24–48h, takedown 24h).
+5. **Streaming ("dove guardare")**: TMDB escluso (§5.5) → niente watch/providers via TMDB commercialmente; opzione = link esterni diretti alle piattaforme legali (AniList supporta external links), mai streaming in-app senza licenze (out of scope).
+
+**Esito:** il sync esterno diventa "bonus" e non prerequisito; il dataset proprio + IA è la strategia principale per partire subito.
+
 ## 7. Decisioni ed esiti take-away
 
 **Decisioni (P03):**
