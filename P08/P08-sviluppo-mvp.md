@@ -111,12 +111,46 @@
 
 **Build installabile** (`P08/mobile/BUILD.md`): prerequisiti (Node ≥22, Android Studio/SDK o EAS, Xcode per iOS), `npm install` pendente rete (vincolo d'ambiente, §1), `npx expo start` + `EXPO_PUBLIC_API_URL` (default `http://10.0.2.2:3000/api/v1` per emulator Android), `npx expo run:android|ios`, EAS build production (APK/A2P, iOS firmata). Il codice sorgente è completo e verificato offline; la build binaria resta pending network come da vincolo.
 
-**Verificato**: `& P08/ci/run-checks.ps1` → smoke 55/55 + e2e 25/25, `SMOKE OK`, `E2E OK`, `CI OK`; `node P08/demo/demo.mjs` → demo completata.
+**Analytics baseline T3** (must trasversale, P04): tabella `analytics_events` con dedup su `client_event_id`; eventi server-side `add_to_library`, `episode_track`, `search` (solo per richieste autenticati), `feed_view`; ingestion generico `POST /api/v1/me/events` (`eventType` obbligatorio → 400 altrimenti, dedup verificato); mobile `api.trackEvent` usato in Esplora (`search_app`). Smoke 16e verifica ingest/dedup/once/search/feed_view/400.
+
+**Verificato**: `& P08/ci/run-checks.ps1` → smoke **61/61** + e2e **25/25**, `SMOKE OK`, `E2E OK`, `CI OK`; `node P08/demo/demo.mjs` → demo completata.
 
 ## §8 — Decisioni e divergenze dev→prod
 
-(da completare)
+**Decisioni adottate in P08:**
+- **D1 scaffold zero-dep** (ambiente offline, registry npm non raggiungibile): backend Node ≥22 con sola standard library (`node:http`, `node:sqlite`, `node:crypto`); production target resta P07 §3 (Fastify+TypeScript, PostgreSQL 16, Redis 7, BullMQ, Docker).
+- **D2 codice dentro `P08/`** (regola 6 autocontenimento): `backend/`, `mobile/`, `seed/`, `demo/`, `ci/`.
+- **D3 app Expo/React Native in JS puro** (React.createElement, React Navigation v7 + bottom-tabs): sorgenti verificabili offline con `node --check`; build binaria pending network.
+- **D4 seed catalogo offline** (12 anime demo) invece di sync live: catena sync AniList→MAL→Kitsu→seed implementata con rate limiter P03 §6.4, ma offline ricade su seed (verificato ≥12 item).
+
+**Divergenze dev→prod da colmare al ripristino della rete/infra:**
+| Tema | Dev (P08) | Prod (P07 §3/§4/§9) |
+|---|---|---|
+| Runtime backend | Node ≥22 standard lib | Fastify + TypeScript |
+| Storage | SQLite (node:sqlite, WAL) | PostgreSQL 16 (+ Redis cache, BullMQ job) |
+| Hashing password | scrypt (node:crypto) | argon2id |
+| JWT | HS256 firma node:crypto | lib JWT + gestione chiavi |
+| Schema | JSONB→TEXT JSON, ISO timestamp | JSONB nativo, indici come §4 |
+| Dati catalogo | seed offline + sync chain con fallback | AniList primaria + MAL fallback live, hotlink CDN immagini |
+| Admin auth | `x-admin-token` env (dev) + role DB | auth admin dedicata (sessione/OAuth) + role |
+| Deploy | script locali + CI pwsh | Docker/VPS (~€5–12/mese, P07 §9) |
 
 ## §9 — Definition of Done (mapping P04 must → stato)
 
-(da completare)
+Criterio di done P08 (ROADMAP): **tutte le must di P04 funzionanti**. Stato al 2026-12-14:
+
+| Must P04 | Stato | Evidenza |
+|---|---|---|
+| F1 Registrazione e profilo | ✅ | register/login/refresh/logout, GET/PATCH/DELETE /me (GDPR soft-delete); smoke step 2–7, 55–57 |
+| F2 Catalogo (sync AniList+MAL fallback) | ✅ | catena sync con rate limiter + fallback seed ≥12 item offline; `anime_cache` TTL-su; smoke step 14 |
+| F3 Ricerca e filtri avanzati | ✅ | `GET /catalog/anime` q/generi/stagione/anno/formato/status/minScore/ordinamento/cursor; ExploreScreen; smoke step 15–17 |
+| F4 Schede dettagliate | ✅ | `GET /catalog/anime/:id` con merge stato+recs; DetailScreen S5; smoke step 20–21 |
+| F5 Watchlist | ✅ | library CRUD planned/watching/done; LibraryScreen S6; smoke step 22–28 |
+| F6 Tracking episodi | ✅ | PATCH incrementEpisode/episodesWatched; "+1 episodio" in Detail/Library; smoke step 25 |
+| F7 Valutazioni e recensioni | ✅ | ratings score 1–10 + review, upsert/delete; chips 1–10 in Detail; classifiche community; smoke step 29–34 |
+| F8 Raccomandazioni v1 (limitate) | ✅ | feed "Per te" scoring P07 §6 (0.40/0.30/0.15/0.15), reasonCode spiegabile, cold start, esclusioni; NO utenti simili (P12.2); smoke 16d |
+| F11 Community base | ✅ | thread/commenti per anime, spoiler mask, report; CommunityScreen/ThreadScreen; smoke step 35–40 |
+| A2 Moderazione minima | ✅ | coda segnalazioni, resolve/action con nascondi contenuto + moderation_actions; pannello admin completo differito (come da P04 A2); smoke step 41–45 |
+| T3 Analytics baseline (trasversale) | ✅ | `analytics_events` dedup client_event_id; eventi search/feed_view/add_to_library/episode_track; POST /me/events; smoke 16e |
+
+**Note oneste:** build binaria Android/iOS pending network (codice completo e verificato offline, build guide in `P08/mobile/BUILD.md`); condizioni pre-lancio aperte da altri punti (C-G4-1 test utenti reali → P09, chiarimento clausola 5 AniList, verifica termini Kitsu, autorizzazione MAL pre-revenue) non toccate da P08.

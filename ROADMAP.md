@@ -153,12 +153,12 @@ P02 ──┘                         ├──► G3 ──► P06 ──► G4
 **Obiettivo:** prima versione funzionante con le funzionalità must/should di P04.
 **Input:** P03, P04, P06, P07.
 **Sotto-fasi:**
-- [ ] P08.1 — Setup progetto: repo, scaffold app Expo, scaffold backend,CI minimale.
-- [ ] P08.2 — Backend core: auth/registrazione, profilo utente, sync catalogo dalla fonte dati (P03).
-- [ ] P08.3 — App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi.
-- [ ] P08.4 — Valutazioni/reviews + community base (discussioni e commenti).
-- [ ] P08.5 — Integrazione raccomandazioni v1 (P07.5) + classifiche community.
-- [ ] P08.6 — Integrazione finale, demo interna, build installabile.
+- [x] P08.1 — Setup progetto: repo, scaffold app Expo, scaffold backend,CI minimale.
+- [x] P08.2 — Backend core: auth/registrazione, profilo utente, sync catalogo dalla fonte dati (P03).
+- [x] P08.3 — App schermate base: onboarding/preferenze, Home, Esplora+filtri, schede dettaglio, Libreria (visti/in corso/da vedere), tracking episodi.
+- [x] P08.4 — Valutazioni/reviews + community base (discussioni e commenti).
+- [x] P08.5 — Integrazione raccomandazioni v1 (P07.5) + classifiche community.
+- [x] P08.6 — Integrazione finale, demo interna, build installabile.
 **Milestone:** MVP utilizzabile. **Definizione di done:** tutte le must of P04 funzionanti.
 
 ### P09 — Test e beta  *(Fase 7)*
@@ -218,7 +218,7 @@ P02 ──┘                         ├──► G3 ──► P06 ──► G4
 | P05 | `P05/P05-modello-business.md` | P05 | 1 | Mese 1–3 | ✅ |
 | P06 | `P06/P06-ux-ui.md` | P06 | 4 | Mese 4–5 | ✅ |
 | P07 | `P07/P07-architettura.md` | P07 | 5 | Mese 6 | ✅ |
-| P08 | `P08/P08-sviluppo-mvp.md` | P08 | 6 | Mese 7–9 | ⬜ |
+| P08 | `P08/P08-sviluppo-mvp.md` | P08 | 6 | Mese 7–9 | ✅ |
 | P09 | `P09/P09-test-e-beta.md` | P09 | 7 | Mese 10 | ⬜ |
 | P10 | `P10/P10-pubblicazione.md` | P10 | 8 | Mese 11 | ⬜ |
 | P11 | `P11/P11-crescita-monetizzazione.md` | P11 | 9 | Mese 12+ | ⬜ |
@@ -269,7 +269,7 @@ P02 ──┘                         ├──► G3 ──► P06 ──► G4
 | P05 | ✅ | G3 | P05 completato: modello di business v1 — premium asse primario (P11.3), ads non invasive nel free tier (P11), partnership/affiliazioni (P11.4), shop futuro (P12.4); pricing ipotesi €4–6/€30–50 da validare in beta P09 (H5); base costi ~€10–40/mese quasi nulla (dati+immagini ~€0–5); verdetto C4 ✅. G3 superato (P04+P05). Vedi `P05/P05-modello-business.md` §6 |
 | P06 | ✅ | G4 | P06 completato: IA+navigazione (§2), 8 flussi (§3), wireframe S1–S9 (§4), design system "Tokyo Night" con token (§5), prototipo interattivo HTML cliccabile + kit mini test (§6, `P06/prototipo/index.html`). G4 superato **con condizione aperta C-G4-1**: mini test con utenti target reali da eseguire prima/durante la beta P09 (walkthrough expert eseguito su personas simulate — labeling onesto §6.2). Vedi `P06/P06-ux-ui.md` §8 |
 | P07 | ✅ | G5 | P07 completato: stack Expo/RN+TS, Fastify+Postgres+Redis su VPS Docker (~€5–12/mese); schema DB 14 tabelle (utenti, cache catalogo TTL, watchlist, voti, thread/commenti, reports, analytics T3); ~25 endpoint API + OAuth2 AniList/MAL; raccomandazioni v1 (scoring deterministico + recs provider, NO utenti simili → P12.2); community/moderazione/anti-spoiler base; admin web (S9); path scalabilità con trigger. Vedi `P07/P07-architettura.md` §10–§11 |
-| P08 | ⬜ | — | — |
+| P08 | ✅ | — | P08 completato: MVP sviluppato e verificato offline — backend zero-dep Node ≥22 (auth scrypt+JWT+refresh rotation, profilo/GDPR, sync chain AniList→MAL→Kitsu→seed con rate limiter, catalogo list/filtri/cursor/detail/seasonal/rankings, libreria+tracking episodi, ratings/review, community thread/commenti/spoiler, reports+moderazione admin, feed "Per te" con scoring v1 P07 §6 e reasonCode spiegabile, analytics baseline T3 con dedup client_event_id); app Expo/React Native con tutte le schermate S1–S9; CI smoke 61 step + E2E MVP 25 step tutti PASS; demo scriptata + build guide Android/iOS (build binaria pending network). Vedi `P08/P08-sviluppo-mvp.md` §2–§9 |
 | P09 | ⬜ | G6 | — |
 | P10 | ⬜ | M1 | — |
 | P11 | ⬜ | M2 | — |

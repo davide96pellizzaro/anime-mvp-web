@@ -60,4 +60,5 @@ export const api = {
   postComment(threadId, body) { return request('POST', `/community/threads/${encodeURIComponent(threadId)}/comments`, body); },
   submitReport(body) { return request('POST', '/me/reports', body); },
   feed(limit = 10) { return request('GET', `/me/feed${qs({ limit })}`); },
+  trackEvent(eventType, payload = {}, clientEventId = null) { return request('POST', '/me/events', { eventType, payload, clientEventId }); },
 };

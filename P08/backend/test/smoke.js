@@ -183,6 +183,18 @@ check('cold start register 201', r.status === 201);
 r = await call('GET', '/api/v1/me/feed', undefined, r.json.accessToken);
 check('cold start feed mai vuoto', r.status === 200 && r.json.items.length > 0);
 
+// 16e. analytics baseline T3: ingestion generico + dedup + eventi search/feed_view
+r = await call('POST', '/api/v1/me/events', { eventType: 'beta_click', payload: { surface: 'home' }, clientEventId: 'evt-smoke-1' }, accessToken);
+check('event ingest 201', r.status === 201 && r.json.deduplicated === false);
+r = await call('POST', '/api/v1/me/events', { eventType: 'beta_click', payload: { surface: 'home' }, clientEventId: 'evt-smoke-1' }, accessToken);
+check('event dedup client_event_id', r.status === 201 && r.json.deduplicated === true);
+check('event stored once', db.prepare("SELECT COUNT(*) AS c FROM analytics_events WHERE client_event_id = 'evt-smoke-1'").get().c === 1);
+r = await call('GET', '/api/v1/catalog/anime?q=cowboy&limit=5', undefined, accessToken);
+check('search event recorded (q autenticato)', r.status === 200 && db.prepare("SELECT COUNT(*) AS c FROM analytics_events WHERE event_type = 'search'").get().c >= 1);
+check('feed_view event recorded', db.prepare("SELECT COUNT(*) AS c FROM analytics_events WHERE event_type = 'feed_view'").get().c >= 1);
+r = await call('POST', '/api/v1/me/events', { payload: {} }, accessToken);
+check('event senza eventType 400', r.status === 400);
+
 // 17. logout then refresh revoked
 r = await call('POST', '/api/v1/auth/logout', { refreshToken }, accessToken);
 check('logout 200', r.status === 200 && r.json.ok === true);

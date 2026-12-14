@@ -183,6 +183,14 @@ export function createServer(db) {
         const total = db.prepare(`SELECT COUNT(*) AS c FROM anime_cache ${whereSql}`).get(...args).c;
         const items = rows.map(mapAnimeRow);
         const nextCursor = cursor + rows.length < total ? String(cursor + rows.length) : null;
+        // T3 baseline: evento ricerca solo per utenti autenticati (pubblico = nessun dato)
+        if (q) {
+          const su = optionalUser(req, db);
+          if (su) {
+            db.prepare('INSERT INTO analytics_events (user_id, event_type, payload, client_event_id, created_at) VALUES (?, ?, ?, ?, ?)')
+              .run(su.id, 'search', JSON.stringify({ q, sort: sortKey, limit }), null, nowIso());
+          }
+        }
         return send(res, 200, { items, total, nextCursor, sort: sortKey, limit });
       }
 
@@ -446,7 +454,26 @@ export function createServer(db) {
       if (pathname === '/api/v1/me/feed' && req.method === 'GET') {
         const user = bearerUser(req, db);
         const limit = Math.min(20, Math.max(1, Number(url.searchParams.get('limit')) || 10));
-        return send(res, 200, computeFeed(db, user.id, limit));
+        const feed = computeFeed(db, user.id, limit);
+        // T3 baseline: evento view del feed
+        db.prepare('INSERT INTO analytics_events (user_id, event_type, payload, client_event_id, created_at) VALUES (?, ?, ?, ?, ?)')
+          .run(user.id, 'feed_view', JSON.stringify({ limit, count: feed.items.length }), null, nowIso());
+        return send(res, 200, feed);
+      }
+
+      // ---- analytics baseline T3: ingestion generico con dedup su client_event_id ----
+      if (pathname === '/api/v1/me/events' && req.method === 'POST') {
+        const user = bearerUser(req, db);
+        const body = await readBody(req);
+        const eventType = body.eventType ? String(body.eventType) : null;
+        if (!eventType) throw badRequest('event_type_required');
+        const clientEventId = body.clientEventId ? String(body.clientEventId) : null;
+        const dup = clientEventId ? db.prepare('SELECT id FROM analytics_events WHERE client_event_id = ? LIMIT 1').get(clientEventId) : null;
+        if (!dup) {
+          db.prepare('INSERT INTO analytics_events (user_id, event_type, payload, client_event_id, created_at) VALUES (?, ?, ?, ?, ?)')
+            .run(user.id, eventType, JSON.stringify(body.payload || {}), clientEventId, nowIso());
+        }
+        return send(res, 201, { ok: true, deduplicated: !!dup });
       }
 
       // ---- sync interno (P08.2, service token) ----

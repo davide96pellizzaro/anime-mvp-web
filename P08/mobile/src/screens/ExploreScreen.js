@@ -41,7 +41,12 @@ export default function ExploreScreen({ navigation }) {
       el(TextInput, {
         style: styles.input, placeholder: s.explore.search, autoCapitalize: 'none',
         value: searchText, onChangeText: setSearchText,
-        onSubmitEditing: () => setQ(searchText.trim()),
+        onSubmitEditing: () => {
+          const query = searchText.trim();
+          setQ(query);
+          // T3 baseline: evento ricerca lato app (dedup client-side via timestamp)
+          if (query) api.trackEvent('search_app', { q: query }, `search-${Date.now()}`).catch(() => {});
+        },
         returnKeyType: 'search',
       }),
       el(Text, { style: styles.subtitle }, s.explore.genres),
