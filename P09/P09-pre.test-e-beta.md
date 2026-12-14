@@ -10,7 +10,7 @@
 | 1 | Build installabile (APK/IPA) | Expo Build free tier ($0/mese) **oppure** build locale con Android Studio (gratis) sulla PC di Davide | Davide: `npm install` + build (rete qui assente) |
 | 2 | Backend raggiungibile dai tester | Cloudflare Tunnel (gratis, Quick Tunnel senza account; Protected con --allowed-mail; 1.000 named tunnels gratis) **oppure** Oracle Cloud Always Free VM (gratis a vita) | Davide: setup tunnel/VM (comandi sotto) |
 | 3 | Sync dati live (AniList/MAL/Kitsu) | AniList GraphQL pubblico (no key per query); MAL Client ID gratuito self-service; Kitsu.pubblioch senza key ma ToS da verificare | Davide: registra client ID MAL + email AniList |
-| 4 | Clausola 5 AniList | Risolto: uso commerciale < $150/riceviture/mese **gratis senza permesso**; per servizi tracker "may be authorized on request" → email autorizzazione (template sotto) | Davide: invia email a contact@anilist.co |
+| 4 | Clausola 5 AniList | ToU verificato testualmente: Regola 5 VIETA l'uso in tracker concorrenti (no clausola "autorizzati su richiesta"); commerciale < $150/mese gratis senza permesso ma non solleva la Regola 5 → email autorizzazione PRIMA del lancio pubblico. Test personali: evitare AniList (seed/MAL/Kitsu/Jikan) | Davide: email solo prima del lancio pubblico |
 | 5 | Terminii Kitsu | Tenere Kitsu **disabilitato** (default `KITSU_ENABLED=false` già in P08) finché Davide non verifica le ToS su kitsu.io | Davide: lettura ToS (opzionale) |
 | 6 | Autorizzazione MAL pre-revenue | Solo prima dei ricavi (P10/P11): registrazione Client ID ora è gratuita e libera | Davide: niente ora; dopo, eventuale richiesta approval |
 | 7 | C-G4-1 mini-test utenti reali | Kit pronto: `P09/prep/c-g4-1-test-script.md` (protocolo + template note) | Davide: recluta 5+ utenti e执行 il test |
@@ -46,16 +46,22 @@
 
 - Rete verso AniList/MAL/Kitsu **irraggiungibile da questo ambiente** (verificato 2026-12-14: "Connessione sottostante chiusa") → sync live va provato sulla PC di Davide. La catena sync (anilist→mal→kitsu→seed, rate limiter, fallback) è già implementata e testata offline in P08.
 - **AniList**: GraphQL pubblico `https://graphql.anilist.co`, query senza API key (rate limit gentleman); OAuth solo per mutazioni collegate a utenti AniList.
-- **MAL**: Client ID gratuito — login su myanimelist.net → **API → Create ID** → crea app (type web/other, redirect anche `http://localhost`) → copia il Client ID (secret non serve per read-only) → header `X-MAL-CLIENT-ID` ([guida plugin](https://github.com/detain/phlix-plugin-myanimelist/blob/master/README.md)).
+- **MAL**: Client ID gratuito — login su myanimelist.net → **API → Create ID** → crea app (type web/other, redirect anche `http://localhost`) → copia il Client ID (secret non serve per read-only) → header `X-MAL-CLIENT-ID` ([guida plugin](https://github.com/detain/phlix-plugin-myanimelist/blob/master/README.md)). Registration self-service gratuita, niente pagamento, niente approval per uso read-only personale (l'approval scritta serve solo prima dei ricavi, cfr. P03).
+- **Jikan (alternativa gratis senza registrazione)**: proxy non ufficiale di MAL, `https://api.jikan.moe/v4`, niente API key né auth, rate limit 3 req/s / 60 req/min ([jikan.moe](https://jikan.moe), [skill docs](https://skillhub.cstcloud.cn/skills/69c4729c7f1a8d2a6dfbd5b7#1)) → utile per test personali senza alcuna registrazione; da usare solo in fase privata (non ufficiale: da non promuovere pubblicamente come fonte primaria).
 - **Kitsu**: dati pubblici senza key ([cors.dev](https://cors.dev/guides/free-anime-api)); ToS ufficiali da verificare a mano → **tenere disabilitato** finché verificato (default già false).
 
-## 4. Clausola 5 AniList — risolta
+## 4. Clausola 5 AniList — verifica finale (ToU testato testualmente)
 
-Dai [Terms of Use AniList](https://docs.anilist.co/guide/terms-of-use): uso non commerciale gratis; uso commerciale **< $150 di revenue/mese gratis senza permesso esplicito**; > $150 serve licenza commerciale (contact@anilist.co). I servizi "competing"/tracker *possono essere autorizzati su richiesta se fornisano integrazione/sync significativa e continuativa con API e account utenti AniList* → per il nostro tracker (che sincronizza) conviene chiedere l'autorizzazione via email.
+Dal [Terms of Use AniList](https://docs.anilist.co/guide/terms-of-use) (testo verificato testualmente):
+- **Regola 1**: uso gratuito per uso non-commerciale.
+- **Regola 5**: *"Use of the AniList API within competing, non-complementary services of the same nature is prohibited. This includes, but is not limited to, anime and manga list or tracker services."* → il nostro app **è** un tracker: l'uso di AniList dentro un servizio concorrente è **proibito** (nel testo attuale non esiste una clausola di "autorizzazione su richiesta" per i tracker; la benignità citata nei Considerations vale solo per la regola 3/hoarding nei progetti educativi).
+- **Commercial usage**: app commerciali **sotto $150 di revenue/mese** gratis senza permesso esplicito; sopra $150 licenza commerciale via contact@anilist.co. Questa sezione non solleva la Regola 5.
 
-**Template email (da inviare Davide a contact@anilist.co):**
+**Conseguenza pratica**: prima del lancio pubblico (e a maggior ragione con revenue) l'uso di AniList in un tracker richiede un confronto/autorizzazione via email a contact@anilist.co (template qui sotto). **Durante i test personali (solo te) conviene evitare AniList** e usare la catena fallback già implemented: seed locale → MAL (Client ID gratuito) → Kitsu (pubblico, senza key) → **Jikan** (proxy MAL non ufficiale, gratis, senza registrazione né auth: api.jikan.moe, 3 req/s, 60 req/min).
+
+**Template email (da inviare Davide a contact@anilist.co PRIMA del lancio pubblico):**
 > Subject: Authorization request — anime tracking app syncing with the AniList API
-> Hello, I'm developing an anime tracking/list application. Per your Terms of Use, services of this nature may be authorized on request when they provide significant sustained integration and syncing with the AniList API and AniList user accounts — which describes our app (catalog sync + user list synchronization via GraphQL/OAuth). During beta and early launch our revenue is below $150/month, covered by the free commercial tier. Could you please confirm authorization to use the AniList API for synchronization? Thank you. — [Nome], [eventuale sito]
+> Hello, I'm developing an anime tracking/list application. Your Terms of Use state that use of the AniList API within competing services of the same nature (including anime list or tracker services) is prohibited, yet also that commercial applications below $150/month revenue may use the API free of charge. Our app syncs catalog and user lists via the AniList API (GraphQL/OAuth) and operates below that revenue threshold during beta. Could you clarify whether authorization for synchronization use can be granted, or what path you recommend? Thank you. — [Nome], [eventuale sito]
 
 ## 5–6. Kitsu e MAL pre-revenue
 
@@ -74,12 +80,20 @@ Firebase App Distribution (gratis, crash report inclusi) o APK diretto (GitHub R
 
 ---
 
+## Scenario personale (app che provi solo tu, al momento)
+
+Risposta verificata alle domande "servono autorizzazioni anche se la provo solo io?":
+- **Nessuna autorizzazione serve per i test personali.** Il backend P08 funziona offline con dati seed (catena fallback anilist→mal→kitsu→seed già implemented e testata: smoke 61/61, e2e 25/25) → puoi provare l'app da solo senza registrazioni, senza pagamenti, senza email ad aniuni.
+- **Fonti dati senza registrazione**: Jikan (proxy MAL non ufficiale, gratis, zero auth) o Kitsu (dati pubblici senza key) bastano per un test privato; l'API ufficiale MAL richiede solo il Client ID (gratis, self-service, mai un pagamento).
+- **Cosa diventa obbligatoria (non subito)**: email/ad AniList PRIMA del lancio pubblico (Regola 5 ToU vieta l'uso in tracker concorrenti, anche con revenue < $150/mese); approval scritta MAL solo PRIMA dei ricavi (P03); ToS Kitsu prima di riabilitarlo.
+- **Nessun servizio a pagamento è necessario** in tutta la catena free: EAS free tier, Cloudflare Tunnel, Oracle Always Free, Firebase App Distribution, Discord/Reddit/Google Forms, analytics locale.
+
 ## Checklist — cosa deve fare Davide personalmente (in ordine)
 
 1. **Su una PC con rete**: `cd P08/mobile && npm install` → poi build: `npx eas build --platform android --profile preview` (account Expo gratis) oppure Android Studio + `npx expo run:android`.
 2. **Accountgratis**: Expo (expo.dev), Cloudflare (per tunnel), Oracle Cloud (se vuoi VM 24/7), Firebase (App Distribution), Google (Forms).
-3. **MAL**: login su myanimelist.net → API → Create ID → copia Client ID → impostalo nel backend (env/server sync config).
-4. **AniList**: invia l'email di autorizzazione (template sopra) a contact@anilist.co; nel frattempo la sync anonima resta legale per < $150/mese revenue.
+3. **MAL** (opzionale nei test personali — seed/Jikan bastano): login su myanimelist.net → API → Create ID → copia Client ID → impostalo nel backend (env/server sync config). Gratis e istantaneo.
+4. **AniList**: NON serve per i test personali (Regola 5 ToU vieta l'uso in tracker concorrenti → durante le prove private evita AniList e usa seed/MAL/Kitsu/Jikan). Invia l'email di autorizzazione (template sopra) solo PRIMA del lancio pubblico o della monetizzazione.
 5. **Backend per tester**: avvia `node P08/backend/src/server.js` + `cloudflared tunnel --url http://localhost:3000` (o VM Oracle Always Free) → Distribuisci l'URL ai tester con `EXPO_PUBLIC_API_URL`.
 6. **Recluta 5+ tester** (Discord/Reddit/Forms — template in `recruitment-kit.md`) e esegui il mini-test C-G4-1 (`c-g4-1-test-script.md`).
 7. **Durante beta**: raccogli feedback + esegui `node P09/prep/analytics-report.js <db>` settimanalmente → output per P09.4.
