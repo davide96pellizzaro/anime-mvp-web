@@ -3,10 +3,10 @@ export const tokens = {
   colors: {
     bgBase: '#0F111A',
     bgSurface: '#1A1E2B',
-    bgElevated: '#242938',
+    bgElevated: '#262C3D',   // M3d: più separation elevata vs surface
     textPrimary: '#F2F4F8',
-    textSecondary: '#9AA3B5',
-    textMuted: '#6B7385',
+    textSecondary: '#A6AFC2', // M3d: più contrasto sul secondary
+    textMuted: '#7A8296',
     accentPrimary: '#FF6B81',   // Sakura Coral
     accentPrimarySoft: '#FF8FA0', // variante per testo piccolo su dark (contrasto)
     accentSecondary: '#6C5CE7',  // Indigo
@@ -17,10 +17,12 @@ export const tokens = {
     warning: '#F5B84B',
     danger: '#EF4444',
     borderSubtle: '#2A2F3D',
+    borderStrong: '#3A4256',     // M3d: bordo più visibile per card/elevazione
   },
   spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
   radius: { sm: 6, md: 10, lg: 16 },
-  type: { small: 12, body: 14, subtitle: 15, title: 18 },
+  // M3c: scala tipografica più ricca (hero/section/body/caption).
+  type: { caption: 11, small: 12, body: 14, subtitle: 15, title: 18, section: 20, hero: 24 },
 };
 
 // Mapping light (P06 §5.3) — per futuro switch tema.

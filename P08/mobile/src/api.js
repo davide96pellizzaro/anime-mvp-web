@@ -1,13 +1,12 @@
 // P08 mobile — client API verso backend P08 (zero-dep: fetch nativo RN).
-// Base URL: EXPO_PUBLIC_API_URL (env Expo) o default dev. Android emulator → 10.0.2.2 = hostlocalhost; iOS sim → localhost.
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'http://10.0.2.2:3000/api/v1';
+// Base URL: EXPO_PUBLIC_API_URL (env Expo) o default.
+// Default = quick-tunnel Cloudflare che espone il PC (backend :3000) su una URL pubblica HTTPS.
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://identifies-nokia-consoles-controls.trycloudflare.com/api/v1';
 
-let accessToken = null;
-let refreshToken = null;
-
-export function setTokens(access, refresh) { accessToken = access; refreshToken = refresh; }
-export function clearTokens() { accessToken = null; refreshToken = null; }
-export function hasSession() { return !!accessToken; }
+// Step A1b: la gestione token vive ora nel modulo dedicado session.js (base per Tier D).
+// Re-export qui per backward-compat (OnboardingScreen importa { api, setTokens } da api.js).
+import { setTokens, clearTokens, hasSession, getAccessToken, getRefreshToken, restoreSession, persistUser } from './session.js';
+export { setTokens, clearTokens, hasSession, restoreSession, persistUser };
 
 export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -15,6 +14,7 @@ export class ApiError extends Error {
 
 async function request(method, path, body) {
   const headers = { 'Content-Type': 'application/json' };
+  const accessToken = getAccessToken();
   if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
   const res = await fetch(API_BASE + path, {
     method,
@@ -39,7 +39,7 @@ function qs(params) {
 export const api = {
   register(body) { return request('POST', '/auth/register', body); },
   login(body) { return request('POST', '/auth/login', body); },
-  logout() { return request('POST', '/auth/logout', { refreshToken }); },
+  logout() { return request('POST', '/auth/logout', { refreshToken: getRefreshToken() }); },
   me() { return request('GET', '/me'); },
   getPreferences() { return request('GET', '/me/preferences'); },
   putPreferences(body) { return request('PUT', '/me/preferences', body); },
@@ -58,6 +58,9 @@ export const api = {
   threadDetail(threadId) { return request('GET', `/community/threads/${encodeURIComponent(threadId)}`); },
   createThread(body) { return request('POST', '/community/threads', body); },
   postComment(threadId, body) { return request('POST', `/community/threads/${encodeURIComponent(threadId)}/comments`, body); },
+  // M1: commenti per episodio (puntata per puntata)
+  episodeComments(anilistId, episode) { return request('GET', `/community/episode-comments${qs({ anilistId, episode })}`); },
+  postEpisodeComment(anilistId, episodeNumber, body, spoilerFlag) { return request('POST', '/me/episode-comments', { anilistId, episodeNumber, body, spoilerFlag }); },
   submitReport(body) { return request('POST', '/me/reports', body); },
   feed(limit = 10) { return request('GET', `/me/feed${qs({ limit })}`); },
   trackEvent(eventType, payload = {}, clientEventId = null) { return request('POST', '/me/events', { eventType, payload, clientEventId }); },

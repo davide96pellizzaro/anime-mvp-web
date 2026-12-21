@@ -18,8 +18,14 @@ const SORTS = {
   year: 'year DESC',
 };
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
+
 function send(res, code, obj) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', ...CORS_HEADERS });
   res.end(JSON.stringify(obj));
 }
 
@@ -60,6 +66,10 @@ function requireAdmin(req, db) {
 function mapAnimeRow(r) {
   let genres = [];
   try { genres = JSON.parse(r.genres || '[]'); } catch { genres = []; }
+  let characters = [];
+  try { characters = JSON.parse(r.characters || '[]'); } catch { characters = []; }
+  // Normalizza: seed storico ha stringhe, sync AniList ha {name,image}.
+  characters = characters.map((c) => (typeof c === 'string' ? { name: c, image: null } : c));
   return {
     anilistId: r.anilist_id,
     malId: r.mal_id,
@@ -74,6 +84,12 @@ function mapAnimeRow(r) {
     averageScore: r.average_score,
     popularity: r.popularity,
     coverImageUrl: r.cover_image_url,
+    bannerImageUrl: r.banner_image_url || null,
+    trailerId: r.trailer_id || null,
+    trailerSite: r.trailer_site || null,
+    studio: r.studio || null,
+    episodes: r.episodes || null,
+    characters,
     source: r.source,
     fetchedAt: r.fetched_at,
   };
@@ -87,6 +103,10 @@ export function createServer(db) {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const pathname = url.pathname;
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, CORS_HEADERS);
+      return res.end();
+    }
     try {
       if (pathname === '/health' && req.method === 'GET') {
         return send(res, 200, { status: 'ok', service: 'anime-mvp-backend', version: VERSION });
@@ -404,6 +424,41 @@ export function createServer(db) {
         const info = db.prepare('INSERT INTO comments (thread_id, user_id, parent_comment_id, body, spoiler_flag, created_at) VALUES (?, ?, ?, ?, ?, ?)')
           .run(threadId, user.id, parent, text.slice(0, 2000), spoiler ? 1 : 0, nowIso());
         return send(res, 201, { ok: true, id: info.lastInsertRowid, threadId, spoilerFlag: spoiler });
+      }
+
+      // ---- M1: commenti per episodio (puntata per puntata) ----
+      if (pathname === '/api/v1/community/episode-comments' && req.method === 'GET') {
+        const animeId = url.searchParams.get('anilistId');
+        const episode = url.searchParams.get('episode');
+        if (!animeId) throw badRequest('anilistId_required');
+        const where = ['ec.hidden = 0', 'ec.anilist_id = ?'];
+        const args = [String(animeId)];
+        if (episode !== null && episode !== '') {
+          const ep = Number(episode);
+          if (!Number.isInteger(ep) || ep < 1) throw badRequest('invalid_episode');
+          where.push('ec.episode_number = ?');
+          args.push(ep);
+        }
+        const rows = db.prepare(`SELECT ec.id, ec.anilist_id, ec.episode_number, ec.body, ec.spoiler_flag, ec.created_at, u.display_name AS author
+          FROM episode_comments ec LEFT JOIN users u ON u.id = ec.user_id
+          WHERE ${where.join(' AND ')} ORDER BY ec.created_at ASC`).all(...args);
+        return send(res, 200, {
+          items: rows.map((r) => ({ id: r.id, anilistId: r.anilist_id, episodeNumber: r.episode_number, body: r.body, spoilerFlag: !!r.spoiler_flag, author: r.author, createdAt: r.created_at })),
+        });
+      }
+      if (pathname === '/api/v1/me/episode-comments' && req.method === 'POST') {
+        const user = bearerUser(req, db);
+        const body = await readBody(req);
+        const anilistId = String(body.anilistId || '');
+        const episode = Number(body.episodeNumber);
+        const text = String(body.body || '').trim();
+        if (!anilistId) throw badRequest('anilistId_required');
+        if (!Number.isInteger(episode) || episode < 1) throw badRequest('invalid_episode');
+        if (!text) throw badRequest('body_required');
+        const spoiler = !!body.spoilerFlag;
+        const info = db.prepare('INSERT INTO episode_comments (user_id, anilist_id, episode_number, body, spoiler_flag, created_at) VALUES (?, ?, ?, ?, ?, ?)')
+          .run(user.id, anilistId, episode, text.slice(0, 2000), spoiler ? 1 : 0, nowIso());
+        return send(res, 201, { ok: true, id: info.lastInsertRowid, anilistId, episodeNumber: episode, spoilerFlag: spoiler });
       }
 
       // ---- segnalazioni + moderazione base (P08.4, P07 §7/§8) ----

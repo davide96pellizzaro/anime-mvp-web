@@ -1,0 +1,20 @@
+# Template config per NAMED tunnel Cloudflare (backend MVP anime)
+# Copia questo file in C:\Users\david\.cloudflared\config.yml e sostituisci i placeholder.
+# Se NON hai un dominio su Cloudflare, questa via non è disponibile → resta il quick tunnel.
+
+tunnel: <TUNNEL-ID>                # ID stampato da: cloudflared tunnel create anime-mvp
+credentials-file: C:\Users\david\.cloudflared\<TUNNEL-ID>.json   # stesso ID, file .json自动生成
+
+ingress:
+  # hostname = sottodominio del TUO dominio (es. api.tuodominio.com)
+  - hostname: anime-api.tuo-dominio.example
+    service: http://localhost:3000
+  # rulesetta finale obbligatoria: tutto il resto → 404
+  - service: http_status:404
+
+# Dopo la config, crea il record DNS (puoi anche farlo dal dashboard Cloudflare → DNS):
+#   CNAME anime-api.tuo-dominio.example → <TUNNEL-ID>.cfargotunnel.com  (proxy: Cloudflare arancione)
+# oppure: cloudflared tunnel route dns anime-mvp anime-api.tuo-dominio.example
+
+# Avvio:  cloudflared tunnel run anime-mvp
+# test:   curl https://anime-api.tuo-dominio.example/health  → {"status":"ok",...}

@@ -70,20 +70,27 @@ function upsertAnime(db, row) {
   const now = nowIso();
   db.prepare(`
     INSERT INTO anime_cache (anilist_id, mal_id, title, title_romaji, description, genres, season, year,
-      format, status, average_score, popularity, cover_image_url, raw, fetched_at, source)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      format, status, average_score, popularity, cover_image_url, banner_image_url, trailer_id, trailer_site, studio, episodes, characters, raw, fetched_at, source)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(anilist_id) DO UPDATE SET
       mal_id = excluded.mal_id, title = excluded.title, title_romaji = excluded.title_romaji,
       description = excluded.description, genres = excluded.genres, season = excluded.season,
       year = excluded.year, format = excluded.format, status = excluded.status,
       average_score = excluded.average_score, popularity = excluded.popularity,
-      cover_image_url = excluded.cover_image_url, raw = excluded.raw,
+      cover_image_url = excluded.cover_image_url, banner_image_url = excluded.banner_image_url,
+      trailer_id = excluded.trailer_id,
+      trailer_site = excluded.trailer_site, studio = excluded.studio, episodes = excluded.episodes,
+      characters = excluded.characters, raw = excluded.raw,
       fetched_at = excluded.fetched_at, source = excluded.source
   `).run(
     row.anilist_id, row.mal_id ?? null, row.title, row.title_romaji ?? null,
     row.description ?? '', JSON.stringify(row.genres || []), row.season ?? null, row.year ?? null,
     row.format ?? null, row.status ?? null, row.average_score ?? null, row.popularity ?? null,
-    row.cover_image_url ?? null, row.raw ? JSON.stringify(row.raw) : null, now, row.source
+    row.cover_image_url ?? null, row.banner_image_url ?? null,
+    row.trailer_id ?? null, row.trailer_site ?? null,
+    row.studio ?? null, row.episodes ?? null,
+    row.characters ? JSON.stringify(row.characters) : null,
+    row.raw ? JSON.stringify(row.raw) : null, now, row.source
   );
 }
 
@@ -111,7 +118,9 @@ async function syncFromAnilist(db) {
     Page(perPage: 20) {
       media(isAdult: false, season: $season, seasonYear: $year, sort: POPULARITY_DESC, type: ANIME) {
         id season seasonYear format status genres averageScore popularity description
-        coverImage { large } title { romaji }
+        coverImage { large } bannerImage title { romaji }
+        characters(sort: ROLE, isMain: true) { edges { node { name { full } image { large } } } }
+        studios(isMain: true) { nodes { name } }
       }
     }
   }`;
@@ -123,6 +132,11 @@ async function syncFromAnilist(db) {
   const media = (data && data.Page && data.Page.media) || [];
   if (!media.length) throw new Error('anilist_empty_response');
   for (const m of media) {
+    const characters = (m.characters && m.characters.edges || []).map((e) => ({
+      name: (e.node && e.node.name && e.node.name.full) || '',
+      image: (e.node && e.node.image && e.node.image.large) || null,
+    })).filter((c) => c.name);
+    const studioNodes = (m.studios && m.studios.nodes) || [];
     upsertAnime(db, {
       anilist_id: String(m.id),
       title: (m.title && m.title.romaji) || `anime-${m.id}`,
@@ -136,6 +150,9 @@ async function syncFromAnilist(db) {
       average_score: m.averageScore ?? null,
       popularity: m.popularity ?? null,
       cover_image_url: (m.coverImage && m.coverImage.large) || null, // hotlink CDN provider (P03/P07)
+      banner_image_url: m.bannerImage || null,
+      studio: studioNodes.length ? studioNodes[0].name : null,
+      characters,
       source: 'anilist',
     });
   }

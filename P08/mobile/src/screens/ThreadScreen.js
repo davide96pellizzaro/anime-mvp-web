@@ -2,8 +2,10 @@
 import * as React from 'react';
 import { ScrollView, Text, TextInput, View, Pressable, Alert } from 'react-native';
 import { api } from '../api.js';
+import { useAuth } from '../auth.js';
 import { s } from '../strings.js';
 import { el, styles, Button } from '../ui.js';
+import { LoginRequired } from '../LoginRequired.js';
 
 function CommentItem({ comment }) {
   const [revealed, setRevealed] = React.useState(false);
@@ -16,7 +18,8 @@ function CommentItem({ comment }) {
     el(Text, { style: styles.cardTitle }, comment.body));
 }
 
-export default function ThreadScreen({ route }) {
+export default function ThreadScreen({ route, navigation }) {
+  const auth = useAuth();
   const threadId = route.params && route.params.threadId;
   const [data, setData] = React.useState(null);
   const [error, setError] = React.useState(null);
@@ -64,8 +67,16 @@ export default function ThreadScreen({ route }) {
       el(Text, { style: styles.cardTitle }, thread.body),
       el(Text, { style: styles.sectionTitle }, `${s.community.comments} (${data.comments.length})`),
       data.comments.map((c) => el(CommentItem, { key: c.id, comment: c })),
-      el(TextInput, { style: styles.input, placeholder: s.community.replyPlaceholder, value: draft, onChangeText: setDraft, multiline: true }),
-      el(View, { style: styles.row },
-        el(Button, { label: spoiler ? s.community.spoilerOn : s.community.spoilerOff, onPress: () => setSpoiler(!spoiler) }),
-        el(Button, { label: s.community.postComment, onPress: post, primary: true }))))
+      // Step C2: compositore commento gated → se autenticato il compositore; da guest un
+      // LoginRequired (thread e commenti restano leggibili, ma/non si può postare).
+      auth.authed ? el(React.Fragment, null,
+        el(TextInput, { style: styles.input, placeholder: s.community.replyPlaceholder, value: draft, onChangeText: setDraft, multiline: true }),
+        el(View, { style: styles.row },
+          el(Button, { label: spoiler ? s.community.spoilerOn : s.community.spoilerOff, onPress: () => setSpoiler(!spoiler) }),
+          el(Button, { label: s.community.postComment, onPress: post, primary: true })))
+        : el(LoginRequired, {
+            visible: true,
+            onSignIn: () => navigation.navigate('Auth'),
+            onRegister: () => navigation.navigate('Auth'),
+          })))
 }

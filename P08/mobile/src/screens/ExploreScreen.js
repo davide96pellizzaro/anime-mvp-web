@@ -1,13 +1,15 @@
 // P08 mobile — S3 Esplora: ricerca + filtri (generi multi, stagione, ordinamento). Wireframe P06 §4.3 (+ search F3 via q).
 import * as React from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { api } from '../api.js';
+import { useAuth } from '../auth.js';
 import { s } from '../strings.js';
-import { el, styles, Chip, AnimeCard } from '../ui.js';
+import { el, styles, tokens, Chip, AnimeGrid, ScrollView, RefreshControl, SkeletonGrid, EmptyState, ErrorState, FadeIn } from '../ui.js';
 
 const SORT_KEYS = ['popularity', 'score', 'title', 'year'];
 
 export default function ExploreScreen({ navigation }) {
+  const auth = useAuth();
   const [searchText, setSearchText] = React.useState('');
   const [q, setQ] = React.useState('');
   const [genres, setGenres] = React.useState([]);
@@ -16,10 +18,11 @@ export default function ExploreScreen({ navigation }) {
   const [items, setItems] = React.useState([]);
   const [error, setError] = React.useState(null);
   const [loading, setLoading] = React.useState(true);
+  const [refreshing, setRefreshing] = React.useState(false);
 
-  React.useEffect(() => {
-    let cancelled = false;
+  const load = React.useCallback(() => {
     setLoading(true);
+    setError(null);
     api.catalogList({
       q: q || undefined,
       genres: genres.join(','),
@@ -27,25 +30,29 @@ export default function ExploreScreen({ navigation }) {
       sort,
       limit: 50,
     })
-      .then((res) => { if (!cancelled) { setItems(res.items || []); setError(null); } })
-      .catch((e) => { if (!cancelled) setError(e && e.message ? e.message : String(e)); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
+      .then((res) => { setItems(res.items || []); setError(null); })
+      .catch((e) => { setError(e && e.message ? e.message : String(e)); })
+      .finally(() => { setLoading(false); setRefreshing(false); });
   }, [q, genres, season, sort]);
+
+  React.useEffect(() => { load(); }, [load]);
+  const onRefresh = () => { setRefreshing(true); load(); };
 
   const toggleGenre = (g) => setGenres((prev) => (prev.includes(g) ? prev.filter((x) => x !== g) : [...prev, g]));
   const openDetail = (id) => navigation.navigate('Detail', { anilistId: id });
 
   return el(View, { style: styles.screen },
-    el(ScrollView, { contentContainerStyle: styles.pad },
+    el(ScrollView, {
+      contentContainerStyle: styles.pad,
+      refreshControl: el(RefreshControl, { refreshing, onRefresh, tintColor: tokens.colors.accentPrimary }),
+    },
       el(TextInput, {
         style: styles.input, placeholder: s.explore.search, autoCapitalize: 'none',
         value: searchText, onChangeText: setSearchText,
         onSubmitEditing: () => {
           const query = searchText.trim();
           setQ(query);
-          // T3 baseline: evento ricerca lato app (dedup client-side via timestamp)
-          if (query) api.trackEvent('search_app', { q: query }, `search-${Date.now()}`).catch(() => {});
+          if (query && auth.authed) api.trackEvent('search_app', { q: query }, `search-${Date.now()}`).catch(() => {});
         },
         returnKeyType: 'search',
       }),
@@ -67,9 +74,8 @@ export default function ExploreScreen({ navigation }) {
           onPress: () => setSort(k),
         }))),
       el(Text, { style: styles.sectionTitle }, `${s.explore.results} (${loading ? '…' : items.length})`),
-      items.map((it) => el(AnimeCard, {
-        key: it.anilistId, item: it, onPress: () => openDetail(it.anilistId),
-      })),
-      !loading && !items.length && !error ? el(Text, { style: styles.muted }, s.explore.noResults) : null,
-      error ? el(Text, { style: styles.muted }, `${s.common.error}: ${error}`) : null));
+      loading ? el(SkeletonGrid, { count: 6 }) : null,
+      !loading && items.length ? el(FadeIn, {}, el(AnimeGrid, { items, onPress: openDetail })) : null,
+      !loading && !items.length && !error ? el(EmptyState, { icon: 'search-outline', title: s.empty.exploreNoResults, body: s.explore.noResults }) : null,
+      error ? el(ErrorState, { message: error, onRetry: load }) : null));
 }

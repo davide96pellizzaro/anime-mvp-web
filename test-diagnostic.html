@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Bundle Diagnostic</title>
+  <style>
+    body { margin: 0; padding: 20px; font-family: monospace; background: #1a1a1a; color: #fff; }
+    #errors { white-space: pre-wrap; background: #2a2a2a; padding: 10px; border-radius: 4px; max-height: 400px; overflow: auto; }
+    .error { color: #ff6b6b; }
+    .warn { color: #feca57; }
+    .info { color: #48dbfb; }
+    #root { min-height: 200px; background: #2a2a2a; margin: 10px 0; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h2>Anime MVP Web Bundle Diagnostic</h2>
+  <div id="status">Loading...</div>
+  <div id="root"></div>
+  <div id="errors"></div>
+  
+  <script>
+    const errorsEl = document.getElementById('errors');
+    const statusEl = document.getElementById('status');
+    const rootEl = document.getElementById('root');
+    
+    function log(msg, type='info') {
+      const el = document.createElement('div');
+      el.className = type;
+      el.textContent = msg;
+      errorsEl.appendChild(el);
+    }
+    
+    // Capture console errors
+    const origError = console.error;
+    const origWarn = console.warn;
+    const origLog = console.log;
+    
+    console.error = function(...args) {
+      log('ERROR: ' + args.join(' '), 'error');
+      origError.apply(console, args);
+    };
+    console.warn = function(...args) {
+      log('WARN: ' + args.join(' '), 'warn');
+      origWarn.apply(console, args);
+    };
+    console.log = function(...args) {
+      log('LOG: ' + args.join(' '), 'info');
+      origLog.apply(console, args);
+    };
+    
+    window.addEventListener('error', (e) => {
+      log('UNCAUGHT: ' + e.message + ' at ' + e.filename + ':' + e.lineno, 'error');
+    });
+    
+    window.addEventListener('unhandledrejection', (e) => {
+      log('PROMISE REJECTION: ' + e.reason, 'error');
+    });
+    
+    // Load the bundle
+    const script = document.createElement('script');
+    script.src = '/_expo/static/js/web/App-4227a15f9b00c3f3d769359a4d3f9699.js';
+    script.onload = () => {
+      log('Bundle loaded successfully', 'info');
+      setTimeout(() => {
+        if (rootEl.innerHTML.trim()) {
+          statusEl.textContent = '? App mounted (' + rootEl.innerHTML.length + ' chars)';
+          statusEl.style.color = '#2ecc71';
+        } else {
+          statusEl.textContent = '? App failed to mount - root is empty';
+          statusEl.style.color = '#ff6b6b';
+        }
+      }, 2000);
+    };
+    script.onerror = () => {
+      log('Bundle failed to load', 'error');
+      statusEl.textContent = '? Bundle load failed';
+      statusEl.style.color = '#ff6b6b';
+    };
+    
+    document.head.appendChild(script);
+  </script>
+</body>
+</html>

@@ -46,6 +46,12 @@ CREATE TABLE IF NOT EXISTS anime_cache (
   average_score REAL,
   popularity INTEGER,
   cover_image_url TEXT,
+  banner_image_url TEXT,
+  trailer_id TEXT,
+  trailer_site TEXT,
+  studio TEXT,
+  episodes INTEGER,
+  characters TEXT,
   raw TEXT,
   fetched_at TEXT NOT NULL,
   source TEXT NOT NULL
@@ -107,6 +113,17 @@ CREATE TABLE IF NOT EXISTS comments (
   hidden INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS episode_comments (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  anilist_id TEXT NOT NULL,
+  episode_number INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  spoiler_flag INTEGER NOT NULL DEFAULT 0,
+  hidden INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_epicomm_anime_ep ON episode_comments(anilist_id, episode_number);
 CREATE TABLE IF NOT EXISTS reports (
   id INTEGER PRIMARY KEY,
   reporter_id INTEGER NOT NULL REFERENCES users(id),
@@ -154,7 +171,21 @@ export function openDb(dbPath) {
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+// Migrazione additive per DB esistenti: aggiunge le colonne M4 se mancanti.
+function migrate(db) {
+  const cols = db.prepare('PRAGMA table_info(anime_cache)').all();
+  const have = new Set(cols.map(c => c.name));
+  const adds = [
+    ['trailer_id', 'TEXT'], ['trailer_site', 'TEXT'], ['studio', 'TEXT'],
+    ['episodes', 'INTEGER'], ['characters', 'TEXT'], ['banner_image_url', 'TEXT']
+  ];
+  for (const [name, type] of adds) {
+    if (!have.has(name)) db.exec(`ALTER TABLE anime_cache ADD COLUMN ${name} ${type};`);
+  }
 }
 
 export const nowIso = () => new Date().toISOString();

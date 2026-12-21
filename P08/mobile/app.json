@@ -5,10 +5,14 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "platforms": ["ios", "android"],
+    "platforms": ["ios", "android", "web"],
     "assetBundlePatterns": ["**/*"],
     "android": {
       "package": "app.anime.mvp"
+    },
+    "web": {
+      "bundler": "metro",
+      "viewport": "width=device-width, initial-scale=1"
     }
   }
 }

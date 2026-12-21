@@ -49,7 +49,7 @@ Il progetto sarà svolto in **più chat**: una chat = un punto della roadmap.
 ```
 P01 ──┐
        ├──► G1 ──► P03 ──► G2 ──┐
-P02 ──┘                         ├──► G3 ──► P06 ──► G4 ──► P07 ──► G5 ──► P08 ──► P09 ──► G6 ──► P10 ──► P11 ──► P12
+P02 ──┘                         ├──► G3 ──► P06 ──► G4 ──► P07 ──► G5 ──► P08 ──► P08.5 ──► P09 ──► G6 ──► P10 ──► P11 ──► P12
        (P04, P05 entrano in G3) ┘
 ```
 
@@ -161,6 +161,17 @@ P02 ──┘                         ├──► G3 ──► P06 ──► G4
 - [x] P08.6 — Integrazione finale, demo interna, build installabile.
 **Milestone:** MVP utilizzabile. **Definizione di done:** tutte le must of P04 funzionanti.
 
+### P08.5 — Rifinitura MVP *(fase di passaggio tra P08 e P09)*
+**Obiettivo:** rendere l'MVP presentabile e completo prima del test/beta: design system applicato, immagini (placeholder ora), completezza feature, rifinitura UX. Decide la qualità dell'esperienza su cui si eseguirà la beta P09.
+**Input:** P06 (design system Tokyo Night), P08 (MVP funzionale), blueprint §UX.
+**Sotto-fasi:**
+- [ ] P08.5.1 — Design system "Tokyo Night" completo: token colore/tipografia/spaziatura applicati su tutte le schermate S1–S9, componenti UI coerenti.
+- [ ] P08.5.2 — Immagine placeholder per ogni anime (copertina fittizia/gradiente) — immagini reali (TMDB) rimandate a fase successiva.
+- [ ] P08.5.3 — Completezza feature must/should di P04 end-to-end (onboarding→home→esplora→detail→libreria→tracking→community→rating).
+- [ ] P08.5.4 — Rifinitura UX/UI + fix bug visivi (pulizia screenshot, animazioni, micro-interazioni).
+- [ ] P08.5.5 — Build installabile finale verificata su dispositivo reale.
+**Gate:** none (fase di rifinitura; P09 resta il gate G6). **Definizione di done:** tutte le sotto-fasi spuntate + APK verificato.
+
 ### P09 — Test e beta  *(Fase 7)*
 **Obiettivo:** versione stabile con feedback reali.
 **Input:** P08.
@@ -219,6 +230,7 @@ P02 ──┘                         ├──► G3 ──► P06 ──► G4
 | P06 | `P06/P06-ux-ui.md` | P06 | 4 | Mese 4–5 | ✅ |
 | P07 | `P07/P07-architettura.md` | P07 | 5 | Mese 6 | ✅ |
 | P08 | `P08/P08-sviluppo-mvp.md` | P08 | 6 | Mese 7–9 | ✅ |
+| P08.5 | `P08/P08-5-rifinitura-mvp.md` | P08 | 6.5 | Mese 9–10 | ⬜ |
 | P09 | `P09/P09-test-e-beta.md` | P09 | 7 | Mese 10 | ⬜ |
 | P10 | `P10/P10-pubblicazione.md` | P10 | 8 | Mese 11 | ⬜ |
 | P11 | `P11/P11-crescita-monetizzazione.md` | P11 | 9 | Mese 12+ | ⬜ |
@@ -270,6 +282,7 @@ P02 ──┘                         ├──► G3 ──► P06 ──► G4
 | P06 | ✅ | G4 | P06 completato: IA+navigazione (§2), 8 flussi (§3), wireframe S1–S9 (§4), design system "Tokyo Night" con token (§5), prototipo interattivo HTML cliccabile + kit mini test (§6, `P06/prototipo/index.html`). G4 superato **con condizione aperta C-G4-1**: mini test con utenti target reali da eseguire prima/durante la beta P09 (walkthrough expert eseguito su personas simulate — labeling onesto §6.2). Vedi `P06/P06-ux-ui.md` §8 |
 | P07 | ✅ | G5 | P07 completato: stack Expo/RN+TS, Fastify+Postgres+Redis su VPS Docker (~€5–12/mese); schema DB 14 tabelle (utenti, cache catalogo TTL, watchlist, voti, thread/commenti, reports, analytics T3); ~25 endpoint API + OAuth2 AniList/MAL; raccomandazioni v1 (scoring deterministico + recs provider, NO utenti simili → P12.2); community/moderazione/anti-spoiler base; admin web (S9); path scalabilità con trigger. Vedi `P07/P07-architettura.md` §10–§11 |
 | P08 | ✅ | — | P08 completato: MVP sviluppato e verificato offline — backend zero-dep Node ≥22 (auth scrypt+JWT+refresh rotation, profilo/GDPR, sync chain AniList→MAL→Kitsu→seed con rate limiter, catalogo list/filtri/cursor/detail/seasonal/rankings, libreria+tracking episodi, ratings/review, community thread/commenti/spoiler, reports+moderazione admin, feed "Per te" con scoring v1 P07 §6 e reasonCode spiegabile, analytics baseline T3 con dedup client_event_id); app Expo/React Native con tutte le schermate S1–S9; CI smoke 61 step + E2E MVP 25 step tutti PASS; demo scriptata + build guide Android/iOS (build binaria pending network). Vedi `P08/P08-sviluppo-mvp.md` §2–§9 |
+| P08.5 | ⬜ | — | Fase rifinitura MVP inserita (decisione Davide 2026-12-18): design system Tokyo Night completo, immagini placeholder (reali TMDB rimandate), completezza feature, rifinitura UX, build finale. Precedeva la beta P09 per garantire un'esperienza presentabile. Vedi `P08/P08-5-rifinitura-mvp.md` |
 | P09 | ⬜ | G6 | — |
 | P10 | ⬜ | M1 | — |
 | P11 | ⬜ | M2 | — |
