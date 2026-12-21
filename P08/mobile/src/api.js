@@ -12,7 +12,7 @@ export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
 
-async function request(method, path, body) {
+async function request(method, path, body, retried = false) {
   const headers = { 'Content-Type': 'application/json' };
   const accessToken = getAccessToken();
   if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
@@ -24,7 +24,26 @@ async function request(method, path, body) {
   let json = null;
   try { json = await res.json(); } catch { /* risposta non-JSON */ }
   if (!res.ok) {
-    throw new ApiError(res.status, (json && json.error) || 'http_error', (json && json.message) || res.statusText || `HTTP ${res.status}`);
+    const code = (json && json.error) || 'http_error';
+    // Token scaduto (401 token_expired): tenta un refresh automatico con il refresh token,
+    // poi ritenta la richiesta originale UNA volta sola. Se il refresh fallisce, pulisci
+    // la sessione per far tornare l'utente guest (dovrà rieffettuare il login).
+    if (res.status === 401 && code === 'token_expired' && !retried && getRefreshToken()) {
+      try {
+        const refreshed = await fetch(API_BASE + '/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: getRefreshToken() }),
+        });
+        const out = await refreshed.json();
+        if (refreshed.ok && out && out.accessToken) {
+          setTokens(out.accessToken, out.refreshToken);
+          return request(method, path, body, true);
+        }
+        clearTokens();
+      } catch { /* refresh di rete fallito: mantieni la sessione originale */ }
+    }
+    throw new ApiError(res.status, code, (json && json.message) || res.statusText || `HTTP ${res.status}`);
   }
   return json;
 }
