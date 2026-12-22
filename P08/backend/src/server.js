@@ -62,6 +62,12 @@ function requireAdmin(req, db) {
   return user;
 }
 
+// Upgrade qualita' immagine: i DB older hanno copertine 'medium'; servesi 'large' (stesso CDN, URL pattern).
+function hiResCover(url) {
+  if (!url) return url;
+  return String(url).replace('/cover/medium/', '/cover/large/').replace('/cover/small/', '/cover/large/');
+}
+
 function mapAnimeRow(r) {
   let genres = [];
   try { genres = JSON.parse(r.genres || '[]'); } catch { genres = []; }
@@ -78,7 +84,8 @@ function mapAnimeRow(r) {
     status: r.status,
     averageScore: r.average_score,
     popularity: r.popularity,
-    coverImageUrl: r.cover_image_url,
+    coverImageUrl: hiResCover(r.cover_image_url),
+    bannerImageUrl: r.banner_image_url || null,
     source: r.source,
     fetchedAt: r.fetched_at,
   };
@@ -193,7 +200,7 @@ export function createServer(db) {
         const cursor = Math.max(0, Number(url.searchParams.get('cursor')) || 0);
         const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
         const rows = db.prepare(`SELECT anilist_id, mal_id, title, title_romaji, description, genres, season, year, format, status,
-          average_score, popularity, cover_image_url, source, fetched_at FROM anime_cache ${whereSql}
+          average_score, popularity, cover_image_url, banner_image_url, source, fetched_at FROM anime_cache ${whereSql}
           ORDER BY ${orderBy} LIMIT ? OFFSET ?`).all(...args, limit, cursor);
         const total = db.prepare(`SELECT COUNT(*) AS c FROM anime_cache ${whereSql}`).get(...args).c;
         const items = rows.map(mapAnimeRow);
@@ -240,11 +247,11 @@ export function createServer(db) {
         const now = new Date();
         const season = seasonForDate(now);
         const year = now.getFullYear();
-        let rows = db.prepare('SELECT anilist_id, mal_id, title, title_romaji, description, genres, season, year, format, status, average_score, popularity, cover_image_url, source, fetched_at FROM anime_cache WHERE season = ? AND year = ? ORDER BY popularity DESC LIMIT 20')
+        let rows = db.prepare('SELECT anilist_id, mal_id, title, title_romaji, description, genres, season, year, format, status, average_score, popularity, cover_image_url, banner_image_url, source, fetched_at FROM anime_cache WHERE season = ? AND year = ? ORDER BY popularity DESC LIMIT 20')
           .all(season, year);
         let fallback = false;
         if (!rows.length) {
-          rows = db.prepare('SELECT anilist_id, mal_id, title, title_romaji, description, genres, season, year, format, status, average_score, popularity, cover_image_url, source, fetched_at FROM anime_cache ORDER BY popularity DESC LIMIT 20').all();
+          rows = db.prepare('SELECT anilist_id, mal_id, title, title_romaji, description, genres, season, year, format, status, average_score, popularity, cover_image_url, banner_image_url, source, fetched_at FROM anime_cache ORDER BY popularity DESC LIMIT 20').all();
           fallback = true;
         }
         return send(res, 200, { season, year, fallbackToPopular: fallback, items: rows.map(mapAnimeRow) });
@@ -272,14 +279,14 @@ export function createServer(db) {
       if (pathname === '/api/v1/me/library' && req.method === 'GET') {
         const user = bearerUser(req, db);
         const rows = db.prepare(`SELECT w.anilist_id, w.status, w.episodes_watched, w.updated_at,
-          c.title, c.average_score, c.cover_image_url, c.genres, c.season, c.year
+          c.title, c.average_score, c.cover_image_url, c.banner_image_url, c.genres, c.season, c.year
           FROM watchlist_items w LEFT JOIN anime_cache c ON c.anilist_id = w.anilist_id
           WHERE w.user_id = ? ORDER BY w.updated_at DESC`).all(user.id);
         return send(res, 200, {
           items: rows.map((r) => {
             let genres = [];
             try { genres = JSON.parse(r.genres || '[]'); } catch { genres = []; }
-            return { anilistId: r.anilist_id, title: r.title, status: r.status, episodesWatched: r.episodes_watched, updatedAt: r.updated_at, averageScore: r.average_score, coverImageUrl: r.cover_image_url, genres, season: r.season, year: r.year };
+            return { anilistId: r.anilist_id, title: r.title, status: r.status, episodesWatched: r.episodes_watched, updatedAt: r.updated_at, averageScore: r.average_score, coverImageUrl: hiResCover(r.cover_image_url), bannerImageUrl: r.banner_image_url || null, genres, season: r.season, year: r.year };
           }),
         });
       }

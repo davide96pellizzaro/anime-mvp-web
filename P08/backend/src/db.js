@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS anime_cache (
   average_score REAL,
   popularity INTEGER,
   cover_image_url TEXT,
+  banner_image_url TEXT,
   raw TEXT,
   fetched_at TEXT NOT NULL,
   source TEXT NOT NULL
@@ -165,6 +166,8 @@ export function openDb(dbPath) {
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec('PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  // Migration difensiva: colonne aggiunte in versioni successive (DB existing).
+  try { db.exec('ALTER TABLE anime_cache ADD COLUMN banner_image_url TEXT'); } catch { /* gia' presente */ }
   return db;
 }
 

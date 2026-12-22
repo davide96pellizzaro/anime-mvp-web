@@ -93,7 +93,7 @@ export const styles = StyleSheet.create({
     borderRadius: tokens.radius.lg, alignItems: 'center', justifyContent: 'center',
     marginBottom: tokens.spacing.md,
   },
-  heroImage: { width: '100%', height: 340, resizeMode: 'cover' },
+  heroImage: { width: '100%', height: 400, resizeMode: 'cover' },
   heroPlaceholder: { width: '100%', height: 340, alignItems: 'center', justifyContent: 'center' },
   heroOverlay: {
     position: 'absolute', left: 0, right: 0, bottom: 0, height: 240,
@@ -452,7 +452,7 @@ export function HeroBanner({ item, onPress, onInfo }) {
   }, []);
   if (!item) return null;
   const meta = `${item.year || '—'} · ${item.format || '—'}`;
-  const cover = item.coverImageUrl || item.bannerImageUrl;
+  const cover = item.bannerImageUrl || item.coverImageUrl;
   const initial = (item.title || '?').trim().charAt(0).toUpperCase();
   const score = item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : item.avgScore;
   const handlePress = () => {

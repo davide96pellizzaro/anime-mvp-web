@@ -30,9 +30,10 @@ export default function ProfileScreen({ navigation }) {
       setPrefs((prefsRes && prefsRes.items) || []);
       
       const libItems = (libRes && libRes.items) || [];
-      const watched = libItems.filter(i => i.status === 'COMPLETED' || i.status === 'WATCHED').length;
-      const watching = libItems.filter(i => i.status === 'WATCHING' || i.status === 'IN_PROGRESS').length;
-      const planned = libItems.filter(i => i.status === 'PLANNED' || i.status === 'PLANNED_TO_WATCH').length;
+      // Status backend: 'planned' | 'watching' | 'done' (minuscolo).
+      const watched = libItems.filter(i => i.status === 'done').length;
+      const watching = libItems.filter(i => i.status === 'watching').length;
+      const planned = libItems.filter(i => i.status === 'planned').length;
       setLibraryStats({ watched, watching, planned });
     } catch (e) {
       console.warn('Profile load error:', e);

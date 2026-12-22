@@ -20,8 +20,8 @@
 })();
 
 import * as React from 'react';
-import { AppRegistry, Platform, View, Text } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { AppRegistry, Platform, View, Text, Pressable } from 'react-native';
+import { NavigationContainer, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -54,6 +54,22 @@ class ErrorBoundary extends React.Component {
     }
     return this.props.children;
   }
+}
+
+// Tasto "indietro" VISIBILE (chip con scritta): su web il-default back arrow non era
+// chiaro all'utente. Chip esplicito "← Indietro" in header delle sheet stack.
+function BackButton() {
+  const navigation = useNavigation();
+  if (!navigation.canGoBack()) return null;
+  return el(Pressable, {
+    onPress: () => navigation.goBack(),
+    style: {
+      flexDirection: 'row', alignItems: 'center',
+      paddingHorizontal: tokens.spacing.sm, paddingVertical: 6,
+      borderRadius: tokens.radius.sm, borderWidth: 1, borderColor: tokens.colors.borderSubtle,
+      backgroundColor: tokens.colors.bgSurface, marginHorizontal: tokens.spacing.sm,
+    },
+  }, el(Text, { style: { color: tokens.colors.textPrimary, fontSize: tokens.type.small, fontWeight: '600' } }, `← ${s.common.back}`));
 }
 
 function MainTabs() {
@@ -95,9 +111,9 @@ function AppShell() {
         },
       },
         el(Stack.Screen, { name: 'Tabs', component: MainTabs, options: { headerShown: false } }),
-        el(Stack.Screen, { name: 'Detail', component: DetailScreen }),
-        el(Stack.Screen, { name: 'Thread', component: ThreadScreen }),
-        el(Stack.Screen, { name: 'Library', component: LibraryScreen, options: { title: s.tabs.library } }),
+        el(Stack.Screen, { name: 'Detail', component: DetailScreen, options: { headerBackVisible: false, headerLeft: () => el(BackButton) } }),
+        el(Stack.Screen, { name: 'Thread', component: ThreadScreen, options: { headerBackVisible: false, headerLeft: () => el(BackButton) } }),
+        el(Stack.Screen, { name: 'Library', component: LibraryScreen, options: { title: s.tabs.library, headerBackVisible: false, headerLeft: () => el(BackButton) } }),
         el(Stack.Screen, { name: 'Auth', component: AuthRoute, options: { title: s.auth.signIn } })
       )
     ),

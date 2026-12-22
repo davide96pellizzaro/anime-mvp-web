@@ -32,10 +32,21 @@ export default function LibraryScreen({ navigation }) {
 
   const openDetail = (id) => navigation.navigate('Detail', { anilistId: id });
 
-  const plusEpisode = async (anilistId) => {
+  // Stepper chiaro: valore assoluto di puntate viste (niente "+1" ambiguo).
+  const setEpisodes = async (anilistId, n) => {
     try {
-      await api.libraryUpdate(anilistId, { incrementEpisode: true, clientEventId: `${anilistId}-ep-${Date.now()}` });
-      showToast(s.feedback.episodeAdded);
+      await api.libraryUpdate(anilistId, { episodesWatched: Math.max(0, n), clientEventId: `${anilistId}-ep-${Date.now()}` });
+      showToast(s.feedback.episodesUpdated);
+      await load();
+    } catch (e) {
+      Alert.alert(s.common.error, e && e.message ? e.message : String(e));
+    }
+  };
+
+  const markDone = async (anilistId) => {
+    try {
+      await api.libraryUpdate(anilistId, { status: 'done' });
+      showToast(s.feedback.addedToLibrary);
       await load();
     } catch (e) {
       Alert.alert(s.common.error, e && e.message ? e.message : String(e));
@@ -59,10 +70,14 @@ export default function LibraryScreen({ navigation }) {
       rightSlot: el(StatusBadge, { status: item.status }),
     }),
     item.status === 'watching'
-      ? el(Text, { style: styles.muted }, `${s.library.episodesWatched}: ${item.episodesWatched}`)
+      ? el(View, { style: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: tokens.spacing.xs } },
+          el(Text, { style: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, fontWeight: '600' } }, `${s.library.episodesWatched}: ${item.episodesWatched || 0}`),
+          el(View, { style: { flexDirection: 'row' } },
+            el(Button, { label: '−', onPress: () => setEpisodes(item.anilistId, (item.episodesWatched || 0) - 1) }),
+            el(Button, { label: '+', onPress: () => setEpisodes(item.anilistId, (item.episodesWatched || 0) + 1) })))
       : null,
     el(View, { style: styles.row },
-      el(Button, { label: s.detail.addEpisode, onPress: () => plusEpisode(item.anilistId) }),
+      item.status !== 'done' ? el(Button, { label: s.library.markDone, onPress: () => markDone(item.anilistId) }) : null,
       el(Button, { label: s.library.remove, onPress: () => remove(item.anilistId)})));
 
   const renderGroup = ([status, group]) => el(View, { key: status },

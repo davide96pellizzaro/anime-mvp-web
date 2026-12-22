@@ -67,20 +67,20 @@ function upsertAnime(db, row) {
   const now = nowIso();
   db.prepare(`
     INSERT INTO anime_cache (anilist_id, mal_id, title, title_romaji, description, genres, season, year,
-      format, status, average_score, popularity, cover_image_url, raw, fetched_at, source)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      format, status, average_score, popularity, cover_image_url, banner_image_url, raw, fetched_at, source)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(anilist_id) DO UPDATE SET
       mal_id = excluded.mal_id, title = excluded.title, title_romaji = excluded.title_romaji,
       description = excluded.description, genres = excluded.genres, season = excluded.season,
       year = excluded.year, format = excluded.format, status = excluded.status,
       average_score = excluded.average_score, popularity = excluded.popularity,
-      cover_image_url = excluded.cover_image_url, raw = excluded.raw,
+      cover_image_url = excluded.cover_image_url, banner_image_url = excluded.banner_image_url, raw = excluded.raw,
       fetched_at = excluded.fetched_at, source = excluded.source
   `).run(
     row.anilist_id, row.mal_id ?? null, row.title, row.title_romaji ?? null,
     row.description ?? '', JSON.stringify(row.genres || []), row.season ?? null, row.year ?? null,
     row.format ?? null, row.status ?? null, row.average_score ?? null, row.popularity ?? null,
-    row.cover_image_url ?? null, row.raw ? JSON.stringify(row.raw) : null, now, row.source
+    row.cover_image_url ?? null, row.banner_image_url ?? null, row.raw ? JSON.stringify(row.raw) : null, now, row.source
   );
 }
 
@@ -102,13 +102,13 @@ export function syncFromSeed(db) {
 
 async function syncFromAnilist(db) {
   await buckets.anilist.take();
-  const season = seasonForDate(new Date());
+  const season = seasonForDate(new Date()).toUpperCase(); // AniList enum: WINTER/SPRING/SUMMER/FALL
   const year = new Date().getFullYear();
   const query = `query($season: MediaSeason, $year: Int) {
     Page(perPage: 20) {
       media(isAdult: false, season: $season, seasonYear: $year, sort: POPULARITY_DESC, type: ANIME) {
         id season seasonYear format status genres averageScore popularity description
-        coverImage { large } title { romaji }
+        coverImage { large } bannerImage title { romaji }
       }
     }
   }`;
@@ -133,6 +133,7 @@ async function syncFromAnilist(db) {
       average_score: m.averageScore ?? null,
       popularity: m.popularity ?? null,
       cover_image_url: (m.coverImage && m.coverImage.large) || null, // hotlink CDN provider (P03/P07)
+      banner_image_url: m.bannerImage || null, // banner wide ad alta risoluzione (campo String in AniList)
       source: 'anilist',
     });
   }

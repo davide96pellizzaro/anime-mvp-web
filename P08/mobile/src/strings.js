@@ -36,7 +36,9 @@ export const it = {
     inLibrary: 'Nella libreria', episodesWatched: 'Episodi visti', noCover: 'Copertina non disponibile (hotlink in prod)',
     studio: 'Studio', characters: 'Personaggi principali', trailer: 'Guarda il trailer',
     communityReviews: 'Recensioni della community', reviewsCount: 'recensioni', votesLabel: 'voti',
-    yourVote: 'Vota questo anime', distribution: 'Distribuzione dei voti', communityRating: 'Valutazione community',
+    yourVote: 'Vota questo anime (tocca una stella)', distribution: 'Distribuzione dei voti', communityRating: 'Valutazione community',
+    episodesProgress: 'Puntate viste', markEpSeen: 'Segna questa puntata come vista',
+    seenTag: '✓ vista', signInToRate: 'Accedi per votare e gestire la tua libreria',
   },
   episodeComments: {
     title: 'Commenti della puntata', episodeLabel: 'Episodio', placeholder: 'Commenta questa puntata…',
@@ -49,6 +51,7 @@ export const it = {
   library: {
     planned: 'Da vedere', watching: 'In corso', done: 'Visti', empty: 'Libreria vuota: aggiungi un anime dalla scheda dettaglio',
     episodesWatched: 'Episodi visti', remove: 'Rimuovi', guest: 'Accedi per vedere e gestire la tua libreria.',
+    markDone: 'Segna tutto come visto',
   },
   community: {
     title: 'Discussioni',
@@ -59,10 +62,10 @@ export const it = {
     selectAnime: 'Seleziona anime', searchAnime: 'Cerca anime…', changeAnime: 'Cambia anime',
     selected: 'Anime selezionato', noMatch: 'Nessun anime trovato', close: 'Chiudi', pickAnime: 'Scegli un anime',
   },
-  common: { loading: 'Caricamento…', error: 'Errore', retry: 'Riprova', cancel: 'Annulla', confirm: 'Conferma', saving: 'Salvataggio…' },
+  common: { loading: 'Caricamento…', error: 'Errore', retry: 'Riprova', cancel: 'Annulla', confirm: 'Conferma', saving: 'Salvataggio…', back: 'Indietro' },
   feedback: {
     addedToLibrary: 'Aggiunto alla libreria', removedFromLibrary: 'Rimosso dalla libreria',
-    episodeAdded: 'Episodio aggiunto', ratingSaved: 'Valutazione salvata',
+    episodeAdded: 'Episodio aggiunto', ratingSaved: 'Valutazione salvata', episodesUpdated: 'Puntate aggiornate',
     commentPosted: 'Commento pubblicato', threadCreated: 'Discussione creata',
     signedIn: 'Accesso effettuato', signedOut: 'Uscito dall account',
     preferencesSaved: 'Preferenze salvate', onboardingDone: 'Onboarding completato',
