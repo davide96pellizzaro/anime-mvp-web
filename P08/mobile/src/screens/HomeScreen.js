@@ -6,7 +6,7 @@ import { Text, View, ScrollView } from 'react-native';
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { s } from '../strings.js';
-import { el, styles, tokens, HeroBanner, ContentRow, SkeletonGrid, EmptyState, ErrorState, FadeIn } from '../ui.js';
+import { el, styles, tokens, HeroBanner, ContentRow, SkeletonGrid, EmptyState, ErrorState, FadeIn, RefreshControl } from '../ui.js';
 
 export default function HomeScreen({ navigation }) {
   const auth = useAuth();

@@ -5,7 +5,7 @@ import { ScrollView, Text, View, Pressable } from 'react-native';
 import { useAuth } from '../auth.js';
 import { api } from '../api.js';
 import { s } from '../strings.js';
-import { el, styles, tokens, Button, Chip, FadeIn } from '../ui.js';
+import { el, styles, tokens, Button, Chip, FadeIn, RefreshControl } from '../ui.js';
 
 export default function ProfileScreen({ navigation }) {
   const auth = useAuth();
