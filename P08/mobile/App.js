@@ -59,15 +59,15 @@ class ErrorBoundary extends React.Component {
 function MainTabs() {
   const tabOptions = {
     headerShown: false,
-    tabBarStyle: { backgroundColor: tokens.colors.bgSurface, borderTopColor: tokens.colors.borderSubtle },
+    tabBarStyle: { backgroundColor: tokens.colors.bgSurface, borderTopColor: tokens.colors.borderSubtle, borderTopWidth: 1 },
     tabBarActiveTintColor: tokens.colors.accentPrimary,
     tabBarInactiveTintColor: tokens.colors.textMuted,
   };
-  // M3b — icone per tab (unicode emoji cross-platform, Ionicons non renderizza su web).
+  // v2 redesign — bottom nav semplificato: Home · Cerca · Community · Profilo.
+  // La Libreria resta reachable da Profilo (stack screen 'Library').
   return el(Tab.Navigator, { screenOptions: tabOptions },
     el(Tab.Screen, { name: 'Home', component: HomeScreen, options: { title: s.tabs.home, tabBarIcon: ({ color }) => el(Text, { style: { fontSize: 22, color } }, '🏠') } }),
-    el(Tab.Screen, { name: 'Esplora', component: ExploreScreen, options: { title: s.tabs.explore, tabBarIcon: ({ color }) => el(Text, { style: { fontSize: 22, color } }, '🧭') } }),
-    el(Tab.Screen, { name: 'Libreria', component: LibraryScreen, options: { title: s.tabs.library, tabBarIcon: ({ color }) => el(Text, { style: { fontSize: 22, color } }, '📚') } }),
+    el(Tab.Screen, { name: 'Cerca', component: ExploreScreen, options: { title: s.tabs.explore, tabBarIcon: ({ color }) => el(Text, { style: { fontSize: 22, color } }, '🔍') } }),
     el(Tab.Screen, { name: 'Community', component: CommunityScreen, options: { title: s.tabs.community, tabBarIcon: ({ color }) => el(Text, { style: { fontSize: 22, color } }, '👥') } }),
     el(Tab.Screen, { name: 'Profilo', component: ProfileScreen, options: { title: s.tabs.profile, tabBarIcon: ({ color }) => el(Text, { style: { fontSize: 22, color } }, '👤') } }));
 }
@@ -97,6 +97,7 @@ function AppShell() {
         el(Stack.Screen, { name: 'Tabs', component: MainTabs, options: { headerShown: false } }),
         el(Stack.Screen, { name: 'Detail', component: DetailScreen }),
         el(Stack.Screen, { name: 'Thread', component: ThreadScreen }),
+        el(Stack.Screen, { name: 'Library', component: LibraryScreen, options: { title: s.tabs.library } }),
         el(Stack.Screen, { name: 'Auth', component: AuthRoute, options: { title: s.auth.signIn } })
       )
     ),

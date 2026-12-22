@@ -80,6 +80,8 @@ export const api = {
   // M1: commenti per episodio (puntata per puntata)
   episodeComments(anilistId, episode) { return request('GET', `/community/episode-comments${qs({ anilistId, episode })}`); },
   postEpisodeComment(anilistId, episodeNumber, body, spoilerFlag) { return request('POST', '/me/episode-comments', { anilistId, episodeNumber, body, spoilerFlag }); },
+  // v2 redesign: recensioni community pubbliche (filtro opzionale per anime)
+  communityReviews(params = {}) { return request('GET', `/community/reviews${qs(params)}`); },
   submitReport(body) { return request('POST', '/me/reports', body); },
   feed(limit = 10) { return request('GET', `/me/feed${qs({ limit })}`); },
   trackEvent(eventType, payload = {}, clientEventId = null) { return request('POST', '/me/events', { eventType, payload, clientEventId }); },

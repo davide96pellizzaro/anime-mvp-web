@@ -4,14 +4,13 @@ import { ScrollView, Text, TextInput, View, Pressable, Alert } from 'react-nativ
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { s } from '../strings.js';
-import { el, styles, Button } from '../ui.js';
+import { el, styles, Button, SpoilerBlock } from '../ui.js';
 import { LoginRequired } from '../LoginRequired.js';
 
 function CommentItem({ comment }) {
   const [revealed, setRevealed] = React.useState(false);
   if (comment.spoilerFlag && !revealed) {
-    return el(Pressable, { onPress: () => setRevealed(true), style: styles.card },
-      el(Text, { style: styles.cardMeta }, `${comment.author || '—'} — ${s.community.spoiler}: ${s.community.showSpoiler}`));
+    return el(SpoilerBlock, { label: `${s.community.spoiler} · ${comment.author || '—'} · ${s.community.showSpoiler}`, onReveal: () => setRevealed(true) });
   }
   return el(View, { style: styles.card },
     el(Text, { style: styles.cardMeta }, `${comment.author || '—'} · ${comment.createdAt}`),

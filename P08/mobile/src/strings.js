@@ -1,7 +1,7 @@
 // P08 mobile — stringhe UI externalizzate (IT first, i18n-ready; carry-forward P06/A3: mai hard-coded nei componenti).
 export const it = {
   appTitle: 'Anime MVP',
-  tabs: { home: 'Home', explore: 'Esplora', library: 'Libreria', community: 'Community', profile: 'Profilo' },
+  tabs: { home: 'Home', explore: 'Cerca', library: 'Libreria', community: 'Community', profile: 'Profilo' },
   profile: {
     title: 'Profilo', guestTitle: 'Accedi al tuo profilo',
     guestBody: 'Registrati o accedi per gestire la tua libreria, votare e partecipare alle discussioni.',
@@ -19,27 +19,32 @@ export const it = {
   home: {
     seasonal: 'Stagione corrente', popular: 'Più popolari', emptySeasonal: 'Nessun anime questa stagione',
     forYou: 'Per te', because: 'Perché',
+    hotThreads: 'Discussioni calde', topVoted: 'Più votati', recentReviews: 'Recensioni recenti',
     reasonLabels: {
       preference_genre: 'genere preferito', similar_to_rated: 'simile ai tuoi voti',
       anilist_recommended: 'consigliato dal provider', seasonal_hot: 'stagionale',
     },
   },
   explore: {
-    search: 'Cerca un anime…', genres: 'Generi', season: 'Stagione', sort: 'Ordina per',
+    search: 'Cerca un anime…', genres: 'Generi', season: 'Stagione', sort: 'Ordina per', year: 'Anno',
     sortOptions: { popularity: 'Popolarità', score: 'Valutazione', title: 'Titolo', year: 'Anno' },
-    results: 'Risultati', noResults: 'Nessun risultato',
+    results: 'Risultati', noResults: 'Nessun risultato', clearFilters: 'Azzera filtri',
   },
   detail: {
     addToLibrary: 'Aggiungi alla libreria', planned: 'Da vedere', watching: 'In corso', done: 'Visti',
     episodes: 'Episodi', addEpisode: '+1 episodio', recommendations: 'Consigliati', yourRating: 'La tua valutazione',
     inLibrary: 'Nella libreria', episodesWatched: 'Episodi visti', noCover: 'Copertina non disponibile (hotlink in prod)',
     studio: 'Studio', characters: 'Personaggi principali', trailer: 'Guarda il trailer',
+    communityReviews: 'Recensioni della community', reviewsCount: 'recensioni', votesLabel: 'voti',
+    yourVote: 'Vota questo anime', distribution: 'Distribuzione dei voti', communityRating: 'Valutazione community',
   },
   episodeComments: {
     title: 'Commenti della puntata', episodeLabel: 'Episodio', placeholder: 'Commenta questa puntata…',
     post: 'Pubblica commento', spoiler: 'Segna come spoiler', empty: 'Nessun commento per questa puntata.',
     showSpoilers: 'Mostra spoiler', hideSpoilers: 'Nascondi spoiler', spoilerTag: 'SPOILER',
     spoilerHidden: 'Commento nascosto (spoiler). Tocca per mostra.',
+    spoilerFor: 'Spoiler Ep.', tapToReveal: 'Tocca per rivelare', writeTitle: 'Scrivi',
+    notWatchedYet: 'Puntata non ancora vista: spoiler nascosti di default.',
   },
   library: {
     planned: 'Da vedere', watching: 'In corso', done: 'Visti', empty: 'Libreria vuota: aggiungi un anime dalla scheda dettaglio',

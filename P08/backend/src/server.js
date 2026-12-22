@@ -209,6 +209,19 @@ export function createServer(db) {
         const user = optionalUser(req, db);
         const wl = user ? db.prepare('SELECT status, episodes_watched FROM watchlist_items WHERE user_id = ? AND anilist_id = ?').get(user.id, id) : null;
         const rating = user ? db.prepare('SELECT score, review FROM ratings WHERE user_id = ? AND anilist_id = ?').get(user.id, id) : null;
+        // v2 redesign: stats community (voto medio + conteggio + distribuzione 1-10).
+        const statsRow = db.prepare('SELECT COUNT(*) AS n, AVG(score) AS avg FROM ratings WHERE anilist_id = ?').get(id);
+        const distRows = db.prepare('SELECT score, COUNT(*) AS c FROM ratings WHERE anilist_id = ? GROUP BY score').all(id);
+        const distribution = [];
+        for (let sc = 1; sc <= 10; sc++) {
+          const d = distRows.find((x) => x.score === sc);
+          distribution.push(d ? d.c : 0);
+        }
+        const communityStats = {
+          avgScore: statsRow.n ? Number(statsRow.avg.toFixed(2)) : null,
+          ratingCount: statsRow.n,
+          distribution,
+        };
         const recTitles = db.prepare("SELECT related_anilist_id AS rid FROM anime_relations WHERE anilist_id = ? AND relation_type = 'recommendation'")
           .all(id)
           .map((r) => db.prepare('SELECT anilist_id, title FROM anime_cache WHERE anilist_id = ?').get(r.rid))
@@ -218,6 +231,7 @@ export function createServer(db) {
           anime: mapAnimeRow(row),
           state: wl ? { watchlistStatus: wl.status, episodesWatched: wl.episodes_watched } : null,
           userRating: rating ? { score: rating.score, review: rating.review } : null,
+          communityStats,
           recommendations: recTitles,
         });
       }
@@ -425,6 +439,24 @@ export function createServer(db) {
         return send(res, 200, {
           anilistId, episode,
           items: rows.map((r) => ({ id: r.id, author: r.author, body: r.body, spoilerFlag: !!r.spoiler_flag, createdAt: r.created_at })),
+        });
+      }
+      // ---- recensioni community (pubbliche, v2 redesign) ----
+      if (pathname === '/api/v1/community/reviews' && req.method === 'GET') {
+        const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit')) || 20));
+        const anilistId = url.searchParams.get('anilistId');
+        const where = [];
+        const args = [];
+        if (anilistId) { where.push('r.anilist_id = ?'); args.push(String(anilistId)); }
+        const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+        const rows = db.prepare(`SELECT r.anilist_id, r.score, r.review, r.updated_at, c.title, c.cover_image_url, u.display_name AS author
+          FROM ratings r LEFT JOIN anime_cache c ON c.anilist_id = r.anilist_id LEFT JOIN users u ON u.id = r.user_id
+          ${whereSql} ORDER BY r.updated_at DESC LIMIT ?`).all(...args, limit);
+        return send(res, 200, {
+          items: rows.map((r) => ({
+            anilistId: r.anilist_id, title: r.title, coverImageUrl: r.cover_image_url,
+            author: r.author, score: r.score, review: r.review, createdAt: r.updated_at,
+          })),
         });
       }
       if (pathname === '/api/v1/me/episode-comments' && req.method === 'POST') {

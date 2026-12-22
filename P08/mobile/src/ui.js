@@ -1,12 +1,13 @@
-// P08 mobile — componenti UI condivisi (stile React.createElement per verifica offline node --check).
+// P08 mobile — componenti UI condivisi v2 "Community Dark" (stile React.createElement
+// per verifica offline node --check). Design system: superfici glass, accento dinamico
+// per-cover, card social (voto + recensioni, nessun CTA streaming), micro-animations.
 import * as React from 'react';
 import { View, Text, StyleSheet, Pressable, Image, Animated, ScrollView, RefreshControl } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { tokens } from './tokens.js';
+import { tokens, coverAccent, coverAccentSoft } from './tokens.js';
 import { s } from './strings.js';
 
 const el = React.createElement;
-export { el, tokens, Animated, ScrollView, RefreshControl };
+export { el, tokens, Animated, ScrollView, RefreshControl, coverAccent, coverAccentSoft };
 
 export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: tokens.colors.bgBase },
@@ -15,25 +16,30 @@ export const styles = StyleSheet.create({
     padding: tokens.spacing.md, backgroundColor: tokens.colors.bgSurface,
     borderBottomWidth: 1, borderBottomColor: tokens.colors.borderSubtle,
   },
-  title: { color: tokens.colors.textPrimary, fontSize: tokens.type.hero, fontWeight: '700', letterSpacing: 0.3 },
+  title: { color: tokens.colors.textPrimary, fontSize: tokens.type.hero, fontWeight: '700', letterSpacing: 0.2 },
   subtitle: { color: tokens.colors.textSecondary, fontSize: tokens.type.subtitle, marginTop: 2 },
   sectionTitle: {
     color: tokens.colors.textPrimary, fontSize: tokens.type.section, fontWeight: '700',
     marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.lg, marginBottom: tokens.spacing.sm,
     letterSpacing: 0.2,
   },
+  // --- Superfici glass ---
   card: {
-    backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.md, borderWidth: 1,
+    backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.lg, borderWidth: 1,
     borderColor: tokens.colors.borderStrong, marginHorizontal: tokens.spacing.md,
     marginBottom: tokens.spacing.sm, padding: tokens.spacing.md,
-    // M3c — elevazione card per profondità visiva.
-    elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.25, shadowRadius: 3,
+    elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.28, shadowRadius: 4,
   },
-  // Step E2b: card "call-to-action" per LoginRequired — coerente col tema (token) ma visivamente
-  // distinta (surface elevata + bordo accent) per segnalare l'azione che richiede login.
+  glassCard: {
+    backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.lg, borderWidth: 1,
+    borderColor: tokens.colors.glassBorder, marginHorizontal: tokens.spacing.md,
+    marginBottom: tokens.spacing.sm, padding: tokens.spacing.md,
+    elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.28, shadowRadius: 4,
+  },
   calloutCard: {
-    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.md, borderWidth: 1,
+    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.lg, borderWidth: 1,
     borderColor: tokens.colors.accentSecondary, marginHorizontal: tokens.spacing.md,
     marginTop: tokens.spacing.sm, marginBottom: tokens.spacing.sm, padding: tokens.spacing.md,
   },
@@ -41,30 +47,30 @@ export const styles = StyleSheet.create({
   cardMeta: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginTop: 4 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.sm },
   chip: {
-    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.sm, borderWidth: 1,
-    borderColor: tokens.colors.borderSubtle, margin: 4, paddingHorizontal: 10, paddingVertical: 6,
+    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.xl, borderWidth: 1,
+    borderColor: tokens.colors.borderSubtle, margin: 4, paddingHorizontal: 12, paddingVertical: 6,
   },
   chipText: { color: tokens.colors.textSecondary, fontSize: tokens.type.small },
-  chipActive: { backgroundColor: tokens.colors.accentSecondary, borderColor: tokens.colors.accentSecondary },
-  chipActiveText: { color: '#FFFFFF', fontSize: tokens.type.small },
+  chipActive: { backgroundColor: tokens.colors.accentPrimary, borderColor: tokens.colors.accentPrimary },
+  chipActiveText: { color: '#FFFFFF', fontSize: tokens.type.small, fontWeight: '600' },
   button: {
-    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.sm,
+    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.md,
     padding: 12, margin: 4, marginHorizontal: tokens.spacing.md,
   },
   buttonText: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, fontWeight: '600', textAlign: 'center' },
   buttonPrimary: { backgroundColor: tokens.colors.accentPrimary },
   buttonPrimaryText: { color: '#FFFFFF', fontSize: tokens.type.body, fontWeight: '700', textAlign: 'center' },
   input: {
-    backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.sm, borderWidth: 1,
+    backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.md, borderWidth: 1,
     borderColor: tokens.colors.borderSubtle, color: tokens.colors.textPrimary,
     paddingHorizontal: 12, paddingVertical: 10, margin: tokens.spacing.md,
   },
   muted: { color: tokens.colors.textMuted, fontSize: tokens.type.small, margin: tokens.spacing.md },
   body: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, marginVertical: 2 },
-  link: { color: tokens.colors.accentPrimarySoft, fontSize: tokens.type.small, margin: tokens.spacing.md },
+  link: { color: tokens.colors.accentTertiary, fontSize: tokens.type.small, margin: tokens.spacing.md },
   accentText: { color: tokens.colors.accentPrimarySoft, fontSize: tokens.type.small, marginHorizontal: tokens.spacing.md, marginVertical: 4 },
   badge: { borderRadius: tokens.radius.sm, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 8 },
-  badgeText: { fontSize: tokens.type.small, fontWeight: '600', color: '#0F111A' },
+  badgeText: { fontSize: tokens.type.small, fontWeight: '600', color: '#0B0D14' },
   row: { flexDirection: 'row', alignItems: 'center' },
   spacer: { flex: 1 },
   coverPlaceholder: {
@@ -76,81 +82,22 @@ export const styles = StyleSheet.create({
     width: 64, height: 90, borderRadius: tokens.radius.sm, marginRight: tokens.spacing.md,
     backgroundColor: tokens.colors.bgElevated,
   },
-  heroBanner: {
-    width: '100%', height: 200, backgroundColor: tokens.colors.bgElevated,
-    borderRadius: tokens.radius.md, alignItems: 'center', justifyContent: 'center',
-    marginBottom: tokens.spacing.md,
-  },
-  heroImage: { width: '100%', height: 200, borderRadius: tokens.radius.sm },
   coverText: { color: tokens.colors.textMuted, fontSize: tokens.type.small },
-  // M2d — griglia personaggi con immagini.
-  charGrid: {
-    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
-    marginTop: tokens.spacing.sm,
-  },
-  charCard: {
-    width: '31%', backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.md,
-    borderWidth: 1, borderColor: tokens.colors.borderStrong, marginBottom: tokens.spacing.sm,
-    padding: tokens.spacing.xs, alignItems: 'center',
-    elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3, shadowRadius: 3,
-  },
-  charImage: { width: '100%', height: 110, borderRadius: tokens.radius.sm, resizeMode: 'cover' },
-  charName: { color: tokens.colors.textPrimary, fontSize: tokens.type.small, marginTop: 4, textAlign: 'center' },
-  // M3a — griglia copertine 2 colonne (Home/Esplora) stile MAL/AniList.
-  gridContainer: {
-    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
-    marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.sm,
-  },
-  gridCard: {
-    width: '48%', backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.md,
-    borderWidth: 1, borderColor: tokens.colors.borderStrong, marginBottom: tokens.spacing.md,
-    overflow: 'hidden',
-    // M3c — elevazione card: ombra morbida per profondità (Tokyo Night).
-    elevation: 3, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35, shadowRadius: 4,
-  },
-  gridCover: { width: '100%', height: 200, resizeMode: 'cover' },
-  gridCoverPlaceholder: { width: '100%', height: 200, alignItems: 'center', justifyContent: 'center' },
-  gridTitle: {
-    color: tokens.colors.textPrimary, fontSize: tokens.type.body, fontWeight: '600',
-    paddingHorizontal: tokens.spacing.sm, paddingTop: tokens.spacing.sm,
-  },
-  gridMeta: {
-    color: tokens.colors.textSecondary, fontSize: tokens.type.small,
-    paddingHorizontal: tokens.spacing.sm, paddingTop: 2, paddingBottom: tokens.spacing.sm,
-  },
-  // M5a/c — rating a stelle.
-  starRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.sm },
-  star: { marginRight: 4 },
-  // M6c — skeleton loading placeholders.
-  skeletonWrap: { marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.sm },
-  skeletonBar: { backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.sm, opacity: 0.5 },
-  skeletonCard: { padding: tokens.spacing.sm, backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.md },
-  skeletonCover: { width: '100%', height: 120, backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.sm, opacity: 0.5, marginBottom: 6 },
-  // M6c/M7b — empty-state illustrato + error state.
-  emptyState: { alignItems: 'center', justifyContent: 'center', padding: tokens.spacing.lg, marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.lg },
-  emptyTitle: { color: tokens.colors.textPrimary, fontSize: tokens.type.section, fontWeight: '600', marginTop: tokens.spacing.sm },
-  emptyBody: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginTop: 4, textAlign: 'center' },
-  // M6d — toast feedback.
-  toast: {
-    position: 'absolute', bottom: 90, left: tokens.spacing.md, right: tokens.spacing.md,
-    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.md,
-    paddingHorizontal: tokens.spacing.md, paddingVertical: 10, borderWidth: 1,
-    borderColor: tokens.colors.accentSecondary, elevation: 4,
-    shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.4, shadowRadius: 4,
-  },
-  toastText: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, textAlign: 'center' },
-  // === Cinema Dark (Netflix-inspired) — hero banner, righe carousel, card grandi ===
+  // --- Hero banner (senza CTA streaming: solo info social) ---
   heroWrap: {
     width: '100%', height: 340, backgroundColor: tokens.colors.bgBase,
     overflow: 'hidden', justifyContent: 'flex-end',
   },
+  heroBanner: {
+    width: '100%', height: 200, backgroundColor: tokens.colors.bgElevated,
+    borderRadius: tokens.radius.lg, alignItems: 'center', justifyContent: 'center',
+    marginBottom: tokens.spacing.md,
+  },
   heroImage: { width: '100%', height: 340, resizeMode: 'cover' },
   heroPlaceholder: { width: '100%', height: 340, alignItems: 'center', justifyContent: 'center' },
   heroOverlay: {
-    position: 'absolute', left: 0, right: 0, bottom: 0, height: 220,
-    backgroundColor: 'rgba(8,9,14,0.72)',
+    position: 'absolute', left: 0, right: 0, bottom: 0, height: 240,
+    backgroundColor: tokens.colors.overlayDark,
   },
   heroContent: { padding: tokens.spacing.md, paddingBottom: tokens.spacing.lg },
   heroTitle: {
@@ -165,17 +112,14 @@ export const styles = StyleSheet.create({
     color: tokens.colors.textSecondary, fontSize: tokens.type.small, lineHeight: 18,
     marginBottom: tokens.spacing.md,
   },
-  heroButtons: { flexDirection: 'row' },
-  heroBtn: {
-    flexDirection: 'row', alignItems: 'center', borderRadius: tokens.radius.sm,
-    paddingHorizontal: tokens.spacing.md, paddingVertical: 10, marginRight: tokens.spacing.sm,
+  heroSocial: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  heroStat: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(11,13,20,0.6)',
+    borderRadius: tokens.radius.sm, paddingHorizontal: 8, paddingVertical: 4,
+    marginRight: 6, marginBottom: 6, borderWidth: 1, borderColor: tokens.colors.glassBorder,
   },
-  heroBtnPrimary: { backgroundColor: tokens.colors.accentPrimary },
-  heroBtnPrimaryText: { color: '#FFFFFF', fontSize: tokens.type.body, fontWeight: '700' },
-  heroBtnGhost: {
-    backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)',
-  },
-  heroBtnGhostText: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, fontWeight: '600' },
+  heroStatText: { color: tokens.colors.textPrimary, fontSize: tokens.type.small, fontWeight: '600' },
+  // --- Sezioni + righe carousel ---
   rowSection: { marginTop: tokens.spacing.lg },
   rowHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -186,24 +130,176 @@ export const styles = StyleSheet.create({
   },
   rowSeeAll: { color: tokens.colors.accentTertiary, fontSize: tokens.type.small, fontWeight: '600' },
   rowScroll: { paddingHorizontal: tokens.spacing.md },
+  // --- ContentCard social (poster verticale, badge voto, niente Play) ---
   contentCard: {
-    width: 120, marginRight: tokens.spacing.sm, borderRadius: tokens.radius.md,
+    width: 128, marginRight: tokens.spacing.sm, borderRadius: tokens.radius.lg,
     overflow: 'hidden', backgroundColor: tokens.colors.bgSurface,
+    borderWidth: 1, borderColor: tokens.colors.borderStrong,
     elevation: 3, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.35, shadowRadius: 4,
   },
-  contentCover: { width: '100%', height: 170, resizeMode: 'cover' },
+  contentCoverWrap: { width: '100%', height: 180, overflow: 'hidden' },
+  contentCover: { width: '100%', height: 180, resizeMode: 'cover' },
   contentCoverPlaceholder: {
-    width: '100%', height: 170, alignItems: 'center', justifyContent: 'center',
+    width: '100%', height: 180, alignItems: 'center', justifyContent: 'center',
   },
+  ratingChip: {
+    position: 'absolute', left: 8, bottom: 8, flexDirection: 'row', alignItems: 'center',
+    backgroundColor: 'rgba(11,13,20,0.78)', borderRadius: tokens.radius.sm,
+    paddingHorizontal: 7, paddingVertical: 3, borderWidth: 1, borderColor: tokens.colors.glassBorder,
+  },
+  ratingChipText: { color: tokens.colors.accentSecondary, fontSize: tokens.type.caption, fontWeight: '700', marginLeft: 3 },
   contentTitle: {
     color: tokens.colors.textPrimary, fontSize: tokens.type.small, fontWeight: '600',
-    paddingHorizontal: tokens.spacing.sm, paddingTop: tokens.spacing.xs,
+    paddingHorizontal: tokens.spacing.sm, paddingTop: tokens.spacing.sm,
   },
   contentMeta: {
     color: tokens.colors.textSecondary, fontSize: tokens.type.caption,
+    paddingHorizontal: tokens.spacing.sm, paddingTop: 2, paddingBottom: 2,
+  },
+  contentSocial: {
+    color: tokens.colors.textMuted, fontSize: tokens.type.caption,
+    paddingHorizontal: tokens.spacing.sm, paddingBottom: tokens.spacing.sm,
+  },
+  // --- Griglia poster (Cerca / stagionali) ---
+  gridContainer: {
+    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
+    marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.sm,
+  },
+  gridCard: {
+    width: '48%', backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.lg,
+    borderWidth: 1, borderColor: tokens.colors.borderStrong, marginBottom: tokens.spacing.md,
+    overflow: 'hidden',
+    elevation: 3, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35, shadowRadius: 4,
+  },
+  gridCoverWrap: { width: '100%', height: 200, overflow: 'hidden' },
+  gridCover: { width: '100%', height: 200, resizeMode: 'cover' },
+  gridCoverPlaceholder: { width: '100%', height: 200, alignItems: 'center', justifyContent: 'center' },
+  gridTitle: {
+    color: tokens.colors.textPrimary, fontSize: tokens.type.body, fontWeight: '600',
+    paddingHorizontal: tokens.spacing.sm, paddingTop: tokens.spacing.sm,
+  },
+  gridMeta: {
+    color: tokens.colors.textSecondary, fontSize: tokens.type.small,
     paddingHorizontal: tokens.spacing.sm, paddingTop: 2, paddingBottom: tokens.spacing.sm,
   },
+  // --- Card recensione ---
+  reviewCard: {
+    width: 250, marginRight: tokens.spacing.sm, backgroundColor: tokens.colors.bgSurface,
+    borderRadius: tokens.radius.lg, borderWidth: 1, borderColor: tokens.colors.borderStrong,
+    padding: tokens.spacing.md,
+    elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.28, shadowRadius: 4,
+  },
+  reviewHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  reviewAuthor: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, fontWeight: '600' },
+  reviewScore: {
+    color: tokens.colors.accentSecondary, fontSize: tokens.type.small, fontWeight: '700',
+    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.sm,
+    paddingHorizontal: 6, paddingVertical: 2, overflow: 'hidden',
+  },
+  reviewBody: { color: tokens.colors.textPrimary, fontSize: tokens.type.small, lineHeight: 19 },
+  reviewDate: { color: tokens.colors.textMuted, fontSize: tokens.type.caption, marginTop: 6 },
+  // --- Card thread/discussione ---
+  threadCard: {
+    width: 240, marginRight: tokens.spacing.sm, backgroundColor: tokens.colors.bgSurface,
+    borderRadius: tokens.radius.lg, borderWidth: 1, borderColor: tokens.colors.borderStrong,
+    padding: tokens.spacing.md,
+    elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.28, shadowRadius: 4,
+  },
+  threadTitle: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, fontWeight: '600', marginBottom: 4 },
+  threadMeta: { color: tokens.colors.textSecondary, fontSize: tokens.type.caption, marginBottom: 8 },
+  threadFoot: { flexDirection: 'row', alignItems: 'center' },
+  commentPill: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: tokens.colors.bgElevated,
+    borderRadius: tokens.radius.xl, paddingHorizontal: 8, paddingVertical: 3,
+    borderWidth: 1, borderColor: tokens.colors.borderSubtle,
+  },
+  commentPillText: { color: tokens.colors.textSecondary, fontSize: tokens.type.caption, marginLeft: 4 },
+  // --- Card ranking (più votati) ---
+  rankCard: {
+    width: 150, marginRight: tokens.spacing.sm, backgroundColor: tokens.colors.bgSurface,
+    borderRadius: tokens.radius.lg, borderWidth: 1, borderColor: tokens.colors.borderStrong,
+    padding: tokens.spacing.md,
+    elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.28, shadowRadius: 4,
+  },
+  rankNum: {
+    color: tokens.colors.accentSecondary, fontSize: tokens.type.hero, fontWeight: '800',
+    marginBottom: 4,
+  },
+  rankTitle: { color: tokens.colors.textPrimary, fontSize: tokens.type.small, fontWeight: '600', marginBottom: 4 },
+  rankMeta: { color: tokens.colors.textSecondary, fontSize: tokens.type.caption },
+  // --- Rating summary + distribuzioni ---
+  ratingSummary: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: tokens.colors.bgSurface,
+    borderRadius: tokens.radius.lg, borderWidth: 1, borderColor: tokens.colors.borderStrong,
+    marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.sm, marginBottom: tokens.spacing.sm,
+    padding: tokens.spacing.md,
+  },
+  ratingBig: {
+    color: tokens.colors.textPrimary, fontSize: 40, fontWeight: '800',
+    marginRight: tokens.spacing.md,
+  },
+  ratingCol: { flex: 1 },
+  ratingLabel: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginBottom: 6 },
+  distRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 3 },
+  distLabel: { color: tokens.colors.textMuted, fontSize: tokens.type.caption, width: 22, textAlign: 'right' },
+  distBarWrap: { flex: 1, backgroundColor: tokens.colors.bgElevated, borderRadius: 4, marginHorizontal: 6, height: 6, overflow: 'hidden' },
+  distBar: { backgroundColor: tokens.colors.accentSecondary, height: 6, borderRadius: 4 },
+  distCount: { color: tokens.colors.textMuted, fontSize: tokens.type.caption, width: 26 },
+  // --- Vote chips ---
+  voteRow: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.sm },
+  voteChip: {
+    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.sm, borderWidth: 1,
+    borderColor: tokens.colors.borderSubtle, minWidth: 34, alignItems: 'center',
+    paddingVertical: 8, paddingHorizontal: 6, marginRight: 6, marginBottom: 6,
+  },
+  voteChipActive: { backgroundColor: tokens.colors.accentSecondary, borderColor: tokens.colors.accentSecondary },
+  voteChipText: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, fontWeight: '600' },
+  voteChipActiveText: { color: '#0B0D14', fontSize: tokens.type.small, fontWeight: '700' },
+  // --- Spoiler shield ---
+  spoilerBlock: {
+    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.lg, borderWidth: 1,
+    borderColor: tokens.colors.borderSubtle, marginHorizontal: tokens.spacing.md,
+    marginBottom: tokens.spacing.sm, padding: tokens.spacing.md,
+    alignItems: 'center', justifyContent: 'center', minHeight: 64,
+  },
+  spoilerLabel: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, textAlign: 'center' },
+  spoilerIcon: { fontSize: 18, color: tokens.colors.accentSecondary, marginBottom: 4 },
+  // --- Personaggi ---
+  charGrid: {
+    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
+    marginTop: tokens.spacing.sm,
+  },
+  charCard: {
+    width: '31%', backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.lg,
+    borderWidth: 1, borderColor: tokens.colors.borderStrong, marginBottom: tokens.spacing.sm,
+    padding: tokens.spacing.xs, alignItems: 'center',
+    elevation: 2, shadowColor: '#000000', shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3, shadowRadius: 3,
+  },
+  charImage: { width: '100%', height: 110, borderRadius: tokens.radius.sm, resizeMode: 'cover' },
+  charName: { color: tokens.colors.textPrimary, fontSize: tokens.type.small, marginTop: 4, textAlign: 'center' },
+  // --- Skeleton ---
+  skeletonWrap: { marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.sm },
+  skeletonBar: { backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.sm, opacity: 0.5 },
+  skeletonCard: { padding: tokens.spacing.sm, backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.lg },
+  skeletonCover: { width: '100%', height: 120, backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.sm, opacity: 0.5, marginBottom: 6 },
+  // --- Empty / error / toast ---
+  emptyState: { alignItems: 'center', justifyContent: 'center', padding: tokens.spacing.lg, marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.lg },
+  emptyTitle: { color: tokens.colors.textPrimary, fontSize: tokens.type.section, fontWeight: '600', marginTop: tokens.spacing.sm },
+  emptyBody: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginTop: 4, textAlign: 'center' },
+  toast: {
+    position: 'absolute', bottom: 90, left: tokens.spacing.md, right: tokens.spacing.md,
+    backgroundColor: tokens.colors.bgElevated, borderRadius: tokens.radius.md,
+    paddingHorizontal: tokens.spacing.md, paddingVertical: 10, borderWidth: 1,
+    borderColor: tokens.colors.accentPrimary, elevation: 4,
+    shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.4, shadowRadius: 4,
+  },
+  toastText: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, textAlign: 'center' },
 });
 
 export function Chip({ label, active, onPress }) {
@@ -226,26 +322,19 @@ export function StatusBadge({ status }) {
     el(Text, { style: styles.badgeText }, label));
 }
 
-// P08.5.2 / M2 — copertina: immagine reale (AniList CDN) quando coverImageUrl presente,
-// altrimenti placeholder deterministico (palette stabile dall'ID).
-const COVER_PALETTE = ['#FF6B81', '#6C5CE7', '#34D399', '#F5B84B', '#EF4444', '#4FC3F7', '#AB7CF2'];
-function coverColor(seed) {
-  const str = String(seed || '');
-  let h = 0;
-  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-  return COVER_PALETTE[h % COVER_PALETTE.length];
-}
+// Copertina: immagine reale (AniList CDN) quando coverImageUrl presente, altrimenti
+// placeholder deterministico con accento per-cover (stesso seed = stesso colore).
 export function CoverThumb({ item }) {
   const initial = (item.title || '?').trim().charAt(0).toUpperCase();
   if (!item.coverImageUrl) {
-    return el(View, { style: [styles.coverPlaceholder, { backgroundColor: coverColor(item.anilistId) }] },
+    return el(View, { style: [styles.coverPlaceholder, { backgroundColor: coverAccentSoft(item.anilistId) }] },
       el(Text, { style: styles.coverText }, initial));
   }
   return el(Image, { source: { uri: item.coverImageUrl }, style: styles.coverImage });
 }
 
 export function AnimeCard({ item, onPress, rightSlot }) {
-  const meta = `${item.year || '—'} · ${item.format || '—'} · score ${item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : '—'}`;
+  const meta = `${item.year || '—'} · ${item.format || '—'} · ★ ${item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : '—'}`;
   return el(Pressable, { onPress, style: styles.card },
     el(View, { style: styles.row },
       el(CoverThumb, { item }),
@@ -255,30 +344,187 @@ export function AnimeCard({ item, onPress, rightSlot }) {
       rightSlot || null));
 }
 
-// M3a — card per griglia copertine: immagine reale grande + titolo/meta sotto.
+// Badge voto sovrapposto alla copertina (usato in ContentCard/AnimeGridCard).
+export function RatingBadge({ score }) {
+  if (score === null || score === undefined) return null;
+  return el(View, { style: styles.ratingChip },
+    el(Text, { style: { color: tokens.colors.accentSecondary, fontSize: tokens.type.caption } }, '★'),
+    el(Text, { style: styles.ratingChipText }, String(score)));
+}
+
+// Poster card verticale social: copertina + badge voto + titolo + meta community.
+// NESSUN tasto Play: la card apre il dettaglio dove si votano/recensono.
+export function ContentCard({ item, onPress }) {
+  const initial = (item.title || '?').trim().charAt(0).toUpperCase();
+  const meta = `${item.year || '—'} · ${item.format || '—'}`;
+  const social = item.ratingCount ? `${item.ratingCount} ${s.detail.reviewsCount}` : null;
+  const cover = item.coverImageUrl
+    ? el(Image, { source: { uri: item.coverImageUrl }, style: styles.contentCover })
+    : el(View, { style: [styles.contentCoverPlaceholder, { backgroundColor: coverAccentSoft(item.anilistId) }] },
+        el(Text, { style: { fontSize: 32, color: '#FFFFFF', fontWeight: '700' } }, initial));
+  const handlePress = onPress ? () => onPress(item.anilistId) : undefined;
+  return el(Pressable, { onPress: handlePress, style: styles.contentCard },
+    el(View, { style: styles.contentCoverWrap },
+      cover,
+      el(RatingBadge, { score: item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : item.avgScore })),
+    el(Text, { style: styles.contentTitle, numberOfLines: 1 }, item.title || '—'),
+    el(Text, { style: styles.contentMeta }, meta),
+    social ? el(Text, { style: styles.contentSocial }, social) : null);
+}
+
+// Card recensione community (riga orizzontale Home / lista detail).
+export function ReviewCard({ review, onPress }) {
+  const handlePress = onPress ? () => onPress(review.anilistId) : undefined;
+  return el(Pressable, { onPress: handlePress, style: styles.reviewCard },
+    el(View, { style: styles.reviewHeader },
+      el(Text, { style: styles.reviewAuthor, numberOfLines: 1 }, review.author || '—'),
+      el(Text, { style: styles.reviewScore }, `★ ${review.score}`)),
+    el(Text, { style: styles.reviewBody, numberOfLines: 4 }, review.review || ''),
+    review.createdAt ? el(Text, { style: styles.reviewDate }, review.createdAt) : null);
+}
+
+// Card discussione (thread community) con conteggio commenti.
+export function ThreadCard({ thread, onPress }) {
+  const handlePress = onPress ? () => onPress(thread.id) : undefined;
+  return el(Pressable, { onPress: handlePress, style: styles.threadCard },
+    el(Text, { style: styles.threadTitle, numberOfLines: 2 }, thread.title || '—'),
+    el(Text, { style: styles.threadMeta, numberOfLines: 1 }, thread.animeTitle || thread.anilistId || ''),
+    el(View, { style: styles.threadFoot },
+      el(View, { style: styles.commentPill },
+        el(Text, { style: { color: tokens.colors.accentTertiary, fontSize: tokens.type.caption } }, '💬'),
+        el(Text, { style: styles.commentPillText }, `${thread.commentCount || 0}`))));
+}
+
+// Card ranking "più votati": numero grande + titolo + voto medio + conteggio voti.
+export function RankCard({ item, rank, onPress }) {
+  const handlePress = onPress ? () => onPress(item.anilistId) : undefined;
+  return el(Pressable, { onPress: handlePress, style: styles.rankCard },
+    el(Text, { style: styles.rankNum }, `#${rank}`),
+    el(Text, { style: styles.rankTitle, numberOfLines: 2 }, item.title || '—'),
+    el(Text, { style: styles.rankMeta }, `★ ${item.avgScore} · ${item.ratingCount || 0} ${s.detail.votesLabel}`));
+}
+
+// Rating summary community: voto medio grande + distribuzione 1-10 a barre.
+export function RatingSummary({ stats }) {
+  if (!stats) return null;
+  const avg = stats.avgScore !== null && stats.avgScore !== undefined ? Number(stats.avgScore).toFixed(1) : '—';
+  const dist = stats.distribution || [];
+  const max = Math.max(1, ...dist);
+  return el(View, { style: styles.ratingSummary },
+    el(Text, { style: styles.ratingBig }, avg),
+    el(View, { style: styles.ratingCol },
+      el(Text, { style: styles.ratingLabel }, `${stats.ratingCount || 0} ${s.detail.votesLabel}`),
+      dist.map((count, idx) => el(View, { key: idx, style: styles.distRow },
+        el(Text, { style: styles.distLabel }, String(dist.length - idx)),
+        el(View, { style: styles.distBarWrap },
+          el(View, { style: [styles.distBar, { width: `${Math.round((count / max) * 100)}%` }] })),
+        el(Text, { style: styles.distCount }, String(count))))));
+}
+
+// Chips voto rapido 1-10 (stile AniList): tap = vota.
+export function VoteChips({ value = 0, onVote, max = 10 }) {
+  return el(View, { style: styles.voteRow },
+    Array.from({ length: max }, (_, i) => {
+      const n = i + 1;
+      const active = n === Number(value);
+      return el(Pressable, {
+        key: n, style: [styles.voteChip, active ? styles.voteChipActive : null],
+        onPress: onVote ? () => onVote(n) : undefined,
+      }, el(Text, { style: active ? styles.voteChipActiveText : styles.voteChipText }, String(n)));
+    }));
+}
+
+// Spoiler Shield: blocco cliccabile che rivela il contenuto (blur → tap).
+// Usato per commenti/spoiler per episodio: "Spoiler Ep. N · Tocca per rivelare".
+export function SpoilerBlock({ label, icon = '🔒', onReveal, children }) {
+  if (!onReveal) return el(View, null, children);
+  return el(Pressable, { onPress: onReveal, style: styles.spoilerBlock },
+    el(Text, { style: styles.spoilerIcon }, icon),
+    el(Text, { style: styles.spoilerLabel }, label));
+}
+
+// HeroBanner v2: backdrop + overlay + titolo/meta + stats social (★ voto, recensioni).
+// NESSUN CTA "Play": il banner è interamente premibile e apre il dettaglio.
+export function HeroBanner({ item, onPress, onInfo }) {
+  const opacity = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    Animated.timing(opacity, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+  }, []);
+  if (!item) return null;
+  const meta = `${item.year || '—'} · ${item.format || '—'}`;
+  const cover = item.coverImageUrl || item.bannerImageUrl;
+  const initial = (item.title || '?').trim().charAt(0).toUpperCase();
+  const score = item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : item.avgScore;
+  const handlePress = () => {
+    const id = item.anilistId;
+    if (onPress) onPress(id); else if (onInfo) onInfo(id);
+  };
+  return el(Animated.View, { style: [{ opacity }, styles.heroWrap] },
+    el(Pressable, { onPress: handlePress, style: { flex: 1 } },
+      cover
+        ? el(Image, { source: { uri: cover }, style: styles.heroImage })
+        : el(View, { style: [styles.heroPlaceholder, { backgroundColor: coverAccentSoft(item.anilistId) }] },
+            el(Text, { style: { fontSize: 56, color: '#FFFFFF', fontWeight: '700' } }, initial)),
+      el(View, { style: styles.heroOverlay }),
+      el(View, { style: styles.heroContent },
+        el(Text, { style: styles.heroTitle, numberOfLines: 2 }, item.title || '—'),
+        el(Text, { style: styles.heroMeta }, meta),
+        el(View, { style: styles.heroSocial },
+          score !== null && score !== undefined
+            ? el(View, { style: styles.heroStat },
+                el(Text, { style: { color: tokens.colors.accentSecondary, fontSize: tokens.type.small } }, '★'),
+                el(Text, { style: styles.heroStatText }, ` ${score}`))
+            : null,
+          item.ratingCount ? el(View, { style: styles.heroStat },
+            el(Text, { style: styles.heroStatText }, `${item.ratingCount} ${s.detail.votesLabel}`)) : null,
+          item.commentCount ? el(View, { style: styles.heroStat },
+            el(Text, { style: styles.heroStatText }, `${item.commentCount} 💬`)) : null),
+        item.description ? el(Text, { style: styles.heroSynopsis, numberOfLines: 3 }, item.description) : null)));
+}
+
+// SectionHeader: titolo sezione + sottotitolo opzionale + link "Vedi tutto".
+export function SectionHeader({ title, subtitle, onSeeAll, seeAllLabel }) {
+  return el(View, { style: styles.rowHeader },
+    el(View, {},
+      el(Text, { style: styles.rowTitle }, title),
+      subtitle ? el(Text, { style: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginTop: 2 } }, subtitle) : null),
+    onSeeAll ? el(Pressable, { onPress: onSeeAll }, el(Text, { style: styles.rowSeeAll }, seeAllLabel || 'Vedi tutto')) : null);
+}
+
+// ContentRow: riga carousel orizzontale con SectionHeader + ContentCard.
+export function ContentRow({ title, items, onPress, onSeeAll, seeAllLabel, subtitle, renderCard }) {
+  if (!items || items.length === 0) return null;
+  const Card = renderCard || ContentCard;
+  return el(View, { style: styles.rowSection },
+    el(SectionHeader, { title, subtitle, onSeeAll, seeAllLabel }),
+    el(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: styles.rowScroll },
+      items.map((it, i) => el(Card, { key: it.anilistId || it.id || i, item: it, index: i }))));
+}
+
+// Poster card per griglia (Cerca/stagionali): copertina + badge voto + titolo/meta.
 export function AnimeGridCard({ item, onPress }) {
   const initial = (item.title || '?').trim().charAt(0).toUpperCase();
-  const meta = `${item.year || '—'} · ${item.format || '—'} · score ${item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : '—'}`;
+  const meta = `${item.year || '—'} · ${item.format || '—'}`;
+  const score = item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : item.avgScore;
   const cover = item.coverImageUrl
     ? el(Image, { source: { uri: item.coverImageUrl }, style: styles.gridCover })
-    : el(View, { style: [styles.gridCoverPlaceholder, { backgroundColor: coverColor(item.anilistId) }] },
-        el(Text, { style: styles.coverText }, initial));
+    : el(View, { style: [styles.gridCoverPlaceholder, { backgroundColor: coverAccentSoft(item.anilistId) }] },
+        el(Text, { style: { fontSize: 36, color: '#FFFFFF', fontWeight: '700' } }, initial));
   const handlePress = onPress ? () => onPress(item.anilistId) : undefined;
   return el(Pressable, { onPress: handlePress, style: styles.gridCard },
-    cover,
+    el(View, { style: styles.gridCoverWrap },
+      cover,
+      el(RatingBadge, { score })),
     el(Text, { style: styles.gridTitle, numberOfLines: 1 }, item.title || '—'),
     el(Text, { style: styles.gridMeta }, meta));
 }
 
-// M3a — contenitore griglia 2 colonne per una lista di anime.
 export function AnimeGrid({ items, onPress }) {
   return el(View, { style: styles.gridContainer },
     (items || []).map((it) => el(AnimeGridCard, { key: it.anilistId, item: it, onPress: onPress })));
 }
 
-// M5a/c — rating a stelle interattivo (tap) e display. `value` = current score (1..max).
-// Bugfix web: Ionicons non renderizza su web (gitti font absent) → usiamo caratteri unicode ★/☆
-// che sono guaranteed cross-platform (native + web) senza font externo.
+// Rating a stelle interattivo (tap) e display. Stelle piene = ambra (rating color).
 export function StarRating({ value = 0, onChange, max = 10, size = 22 }) {
   const filled = Math.max(0, Math.min(max, Number(value) || 0));
   return el(View, { style: styles.starRow },
@@ -290,12 +536,12 @@ export function StarRating({ value = 0, onChange, max = 10, size = 22 }) {
       style: {
         fontSize: size,
         lineHeight: size * 1.2,
-        color: i < filled ? tokens.colors.accentPrimary : tokens.colors.textMuted,
+        color: i < filled ? tokens.colors.accentSecondary : tokens.colors.textMuted,
       },
     }, i < filled ? '★' : '☆'))));
 }
 
-// M6a — transizione di ingresso (fade-in) per liste/sezioni; usa Animated nativo RN.
+// Micro-animation: fade-in (opacity).
 export function FadeIn({ children, duration = 250, delay = 0 }) {
   const opacity = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
@@ -304,7 +550,17 @@ export function FadeIn({ children, duration = 250, delay = 0 }) {
   return el(Animated.View, { style: { opacity } }, children);
 }
 
-// M6c — placeholder "skeleton" durante il caricamento (barre animate soft).
+// Micro-animation: slide-up (translateY + opacity) per sezioni/liste.
+export function SlideUp({ children, duration = 320, delay = 0, distance = 16 }) {
+  const anim = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    Animated.timing(anim, { toValue: 1, duration, delay, useNativeDriver: true }).start();
+  }, []);
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] });
+  return el(Animated.View, { style: { opacity: anim, transform: [{ translateY }] } }, children);
+}
+
+// Placeholder "skeleton" durante il caricamento.
 export function Skeleton({ width = '100%', height = 14, count = 4, style }) {
   return el(View, { style: [styles.skeletonWrap, style] },
     Array.from({ length: count }, (_, i) =>
@@ -314,16 +570,14 @@ export function SkeletonCard() {
   return el(View, { style: styles.skeletonCard },
     el(View, { style: styles.skeletonCover }),
     el(View, { style: [styles.skeletonBar, { width: '80%', height: 12 }] }),
-    el(View, { style: [styles.skeletonBar, { width: '50%', height: 10, marginTop: 6 }] })
-  );
+    el(View, { style: [styles.skeletonBar, { width: '50%', height: 10, marginTop: 6 }] }));
 }
 export function SkeletonGrid({ count = 6 }) {
   return el(View, { style: styles.gridContainer },
     Array.from({ length: count }, (_, i) => el(View, { key: i, style: styles.gridCard }, el(SkeletonCard))));
 }
 
-// M6c/M7b — empty-state illustrato con icona + messaggio + azione opzionale.
-// Bugfix web: Ionicons non renderizza su web → usiamo unicode emoji (cross-platform).
+// Empty-state illustrato con icona + messaggio + azione opzionale.
 export function EmptyState({ icon = '📭', title, body, actionLabel, onAction }) {
   return el(View, { style: styles.emptyState },
     el(Text, { style: { fontSize: 44, marginBottom: tokens.spacing.sm } }, icon),
@@ -332,7 +586,7 @@ export function EmptyState({ icon = '📭', title, body, actionLabel, onAction }
     actionLabel ? el(Button, { label: actionLabel, onPress: onAction, primary: true }) : null);
 }
 
-// M7b — error state curato: icona + messaggio + retry.
+// Error state curato: icona + messaggio + retry.
 export function ErrorState({ message, onRetry }) {
   return el(View, { style: styles.emptyState },
     el(Text, { style: { fontSize: 40, marginBottom: tokens.spacing.sm, color: '#EF4444' } }, '⚠'),
@@ -341,11 +595,9 @@ export function ErrorState({ message, onRetry }) {
     onRetry ? el(Button, { label: s.common.retry, onPress: onRetry, primary: true }) : null);
 }
 
-// M6d — toast feedback leggero (in-app, non-blocking). Mount <ToastHost/> una volta in App.
+// Toast feedback leggero (in-app, non-blocking). Mount <ToastHost/> una volta in App.
 let _toastListener = null;
-let _currentToast = null;
 export function showToast(message) {
-  _currentToast = message;
   if (_toastListener) _toastListener(message);
 }
 export function ToastHost() {
@@ -366,65 +618,4 @@ export function ToastHost() {
   if (!msg) return null;
   return el(Animated.View, { pointerEvents: 'none', style: [styles.toast, { opacity }] },
     el(Text, { style: styles.toastText }, msg));
-}
-
-// === Cinema Dark (Netflix-inspired) — hero banner, righe carousel, card grandi ===
-// HeroBanner: backdrop grande + overlay scuro + titolo/meta/sinossi + CTA (Play/Info). Fade-in animato.
-export function HeroBanner({ item, onPress, onInfo }) {
-  const opacity = React.useRef(new Animated.Value(0)).current;
-  React.useEffect(() => {
-    Animated.timing(opacity, { toValue: 1, duration: 400, useNativeDriver: true }).start();
-  }, []);
-  if (!item) return null;
-  const meta = `${item.year || '—'} · ${item.format || '—'} · ★ ${item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : '—'}`;
-  const cover = item.coverImageUrl || item.bannerImageUrl;
-  const initial = (item.title || '?').trim().charAt(0).toUpperCase();
-  return el(Animated.View, { style: [{ opacity }, styles.heroWrap] },
-    cover
-      ? el(Image, { source: { uri: cover }, style: styles.heroImage })
-      : el(View, { style: [styles.heroPlaceholder, { backgroundColor: coverColor(item.anilistId) }] },
-          el(Text, { style: { fontSize: 56, color: '#FFFFFF', fontWeight: '700' } }, initial)),
-    el(View, { style: styles.heroOverlay }),
-    el(View, { style: styles.heroContent },
-      el(Text, { style: styles.heroTitle, numberOfLines: 2 }, item.title || '—'),
-      el(Text, { style: styles.heroMeta }, meta),
-      item.description ? el(Text, { style: styles.heroSynopsis, numberOfLines: 3 }, item.description) : null,
-      el(View, { style: styles.heroButtons },
-        onPress ? el(Pressable, { onPress: () => onPress(item.anilistId), style: [styles.heroBtn, styles.heroBtnPrimary] },
-          el(Text, { style: styles.heroBtnPrimaryText }, '▸ Play')) : null,
-        onInfo ? el(Pressable, { onPress: () => onInfo(item.anilistId), style: [styles.heroBtn, styles.heroBtnGhost] },
-          el(Text, { style: styles.heroBtnGhostText }, 'Info')) : null)));
-}
-
-// SectionHeader: titolo sezione + sottotitolo opzionale + link "Vedi tutto".
-export function SectionHeader({ title, subtitle, onSeeAll, seeAllLabel }) {
-  return el(View, { style: styles.rowHeader },
-    el(View, {},
-      el(Text, { style: styles.rowTitle }, title),
-      subtitle ? el(Text, { style: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginTop: 2 } }, subtitle) : null),
-    onSeeAll ? el(Pressable, { onPress: onSeeAll }, el(Text, { style: styles.rowSeeAll }, seeAllLabel || 'Vedi tutto')) : null);
-}
-
-// ContentCard: thumbnail verticale grande (stile Netflix row) con titolo/meta sotto.
-export function ContentCard({ item, onPress }) {
-  const initial = (item.title || '?').trim().charAt(0).toUpperCase();
-  const meta = `${item.year || '—'} · ★ ${item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : '—'}`;
-  const cover = item.coverImageUrl
-    ? el(Image, { source: { uri: item.coverImageUrl }, style: styles.contentCover })
-    : el(View, { style: [styles.contentCoverPlaceholder, { backgroundColor: coverColor(item.anilistId) }] },
-        el(Text, { style: { fontSize: 32, color: '#FFFFFF', fontWeight: '700' } }, initial));
-  const handlePress = onPress ? () => onPress(item.anilistId) : undefined;
-  return el(Pressable, { onPress: handlePress, style: styles.contentCard },
-    cover,
-    el(Text, { style: styles.contentTitle, numberOfLines: 1 }, item.title || '—'),
-    el(Text, { style: styles.contentMeta }, meta));
-}
-
-// ContentRow: riga carousel orizzontale (ScrollView) con SectionHeader + ContentCard.
-export function ContentRow({ title, items, onPress, onSeeAll, seeAllLabel, subtitle }) {
-  if (!items || items.length === 0) return null;
-  return el(View, { style: styles.rowSection },
-    el(SectionHeader, { title, subtitle, onSeeAll, seeAllLabel }),
-    el(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: styles.rowScroll },
-      items.map((it) => el(ContentCard, { key: it.anilistId, item: it, onPress: onPress }))));
 }

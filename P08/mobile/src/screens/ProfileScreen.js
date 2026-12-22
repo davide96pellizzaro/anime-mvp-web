@@ -88,8 +88,8 @@ export default function ProfileScreen({ navigation }) {
       // Quick actions
       el(Text, { style: styles.sectionTitle }, s.profile.quickActions || 'Azioni rapide'),
       el(View, { style: { gap: tokens.spacing.sm, marginBottom: tokens.spacing.lg } },
-        el(Button, { label: 'Esplora anime', onPress: () => navigation.navigate('Esplora') }),
-        el(Button, { label: 'La mia libreria', onPress: () => navigation.navigate('Libreria') })),
+        el(Button, { label: 'Cerca anime', onPress: () => navigation.navigate('Cerca') }),
+        el(Button, { label: 'La mia libreria', onPress: () => navigation.navigate('Library') })),
 
       // Logout
       el(Button, { label: s.profile.logout, onPress: () => auth.signOut() })));

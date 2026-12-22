@@ -1,10 +1,10 @@
-// P08 mobile — S7 Community base: lista discussioni + creazione (P06 §4.7; ID anime testuale in dev).
+// P08 mobile — S7 Community v2: lista discussioni con ThreadCard + creazione (gated auth).
 import * as React from 'react';
 import { Text, TextInput, View, Alert } from 'react-native';
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { s } from '../strings.js';
-import { el, styles, tokens, Button, ScrollView, RefreshControl, SkeletonGrid, EmptyState, ErrorState, FadeIn, showToast } from '../ui.js';
+import { el, styles, tokens, Button, ScrollView, RefreshControl, SkeletonGrid, EmptyState, ErrorState, FadeIn, ThreadCard, showToast } from '../ui.js';
 import { LoginRequired } from '../LoginRequired.js';
 import { AnimePicker } from '../AnimePicker.js';
 
@@ -54,7 +54,7 @@ export default function CommunityScreen({ navigation }) {
       contentContainerStyle: styles.pad,
       refreshControl: el(RefreshControl, { refreshing, onRefresh, tintColor: tokens.colors.accentPrimary }),
     },
-      // Step C2: form "Nuova discussione" gated → se autenticato il form; da guest un
+      // Form "Nuova discussione" gated → se autenticato il form; da guest un
       // LoginRequired (la lista thread resta pubblico/lettibile).
       auth.authed ? el(React.Fragment, null,
         el(Text, { style: styles.sectionTitle }, s.community.newThread),
@@ -70,10 +70,7 @@ export default function CommunityScreen({ navigation }) {
       el(Text, { style: styles.sectionTitle }, `${s.community.title} (${loading ? '…' : threads.length})`),
       loading ? el(SkeletonGrid, { count: 4 }) : null,
       error ? el(ErrorState, { message: error, onRetry: load }) : null,
-      !loading && !error && !threads.length ? el(EmptyState, { icon: 'chatbubbles-outline', title: s.community.empty, body: s.empty.generic }) : null,
+      !loading && !error && !threads.length ? el(EmptyState, { icon: '💬', title: s.community.empty, body: s.empty.generic }) : null,
       threads.map((t) => el(FadeIn, { key: t.id },
-        el(View, { style: styles.card },
-          el(Text, { style: styles.cardTitle }, t.title),
-          el(Text, { style: styles.cardMeta }, `${t.animeTitle || t.anilistId} · ${t.author || '—'} · ${t.commentCount} ${s.community.comments.toLowerCase()}`),
-          el(Button, { label: s.community.open, onPress: () => navigation.navigate('Thread', { threadId: t.id }) }))))));
+        el(ThreadCard, { thread: t, onPress: (threadId) => navigation.navigate('Thread', { threadId }) })))));
 }
