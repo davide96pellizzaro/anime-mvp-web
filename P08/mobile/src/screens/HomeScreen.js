@@ -1,12 +1,12 @@
-// P08 mobile — S2 Home: stagione corrente + più popolari (F8, F2; wireframe P06 §4.2).
+// P08 mobile — Home stile Netflix (Cinema Dark): hero banner + righe carousel.
 // Step B1: il feed personalizzato è caricato SOLO se autenticato; da guest si mostra
 // solo il contenuto pubblico (stagionali + popolari) senza errori 401.
 import * as React from 'react';
-import { Text, View } from 'react-native';
+import { Text, View, ScrollView } from 'react-native';
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { s } from '../strings.js';
-import { el, styles, tokens, AnimeCard, AnimeGrid, Chip, ScrollView, RefreshControl, SkeletonGrid, EmptyState, ErrorState, FadeIn } from '../ui.js';
+import { el, styles, tokens, HeroBanner, ContentRow, SkeletonGrid, EmptyState, ErrorState, FadeIn } from '../ui.js';
 
 export default function HomeScreen({ navigation }) {
   const auth = useAuth();
@@ -23,7 +23,7 @@ export default function HomeScreen({ navigation }) {
       // Contenuto pubblico: sempre disponibile, guest incluso (B1a).
       const [se, po] = await Promise.all([
         api.seasonal(),
-        api.catalogList({ limit: 10, sort: 'popularity' }),
+        api.catalogList({ limit: 12, sort: 'popularity' }),
       ]);
       setSeasonal(se); setPopular(po.items || []);
       // Feed personale: solo se autenticato. Da guest si salta del tutto (niente 401).
@@ -46,24 +46,46 @@ export default function HomeScreen({ navigation }) {
 
   const openDetail = (id) => navigation.navigate('Detail', { anilistId: id });
   const seasonalItems = (seasonal && seasonal.items) || [];
+  // Hero: primo elemento stagionale (o il più popolare se stagionale vuoto).
+  const hero = seasonalItems.length ? seasonalItems[0] : popular[0];
+  const trendRow = popular.slice(0, 12);
+  const seasonRow = seasonalItems.slice(1, 12);
 
   return el(View, { style: styles.screen },
     el(ScrollView, {
-      contentContainerStyle: styles.pad,
+      showsVerticalScrollIndicator: false,
+      contentContainerStyle: { paddingBottom: tokens.spacing.lg },
       refreshControl: el(RefreshControl, { refreshing, onRefresh, tintColor: tokens.colors.accentPrimary }),
     },
-      auth.authed ? el(Text, { style: styles.sectionTitle }, s.home.forYou) : null,
-      auth.authed ? feed.map((it) => el(FadeIn, { key: it.anilistId },
-        el(AnimeCard, {
-          item: it, onPress: () => openDetail(it.anilistId),
-          rightSlot: el(Chip, { label: s.home.reasonLabels[it.reasonCode] || it.reasonCode, active: true }),
-        }))) : null,
-      el(Text, { style: styles.sectionTitle }, `${s.home.seasonal}${seasonal ? ` · ${seasonal.season} ${seasonal.year}` : ''}`),
+      // HERO BANNER — anime stagionale/popolare in evidenza.
+      loading ? el(View, { style: styles.heroWrap }) : null,
+      !loading && hero ? el(FadeIn, {},
+        el(HeroBanner, { item: hero, onPress: openDetail, onInfo: openDetail })) : null,
+
+      // PER TE (solo autenticati) — carousel.
+      auth.authed && feed.length
+        ? el(FadeIn, {}, el(ContentRow, { title: s.home.forYou, items: feed, onPress: openDetail }))
+        : null,
+
+      // TENDENZA ORA — carousel di popolari.
+      el(FadeIn, {},
+        el(ContentRow, {
+          title: s.home.popular,
+          items: trendRow,
+          onPress: openDetail,
+          subtitle: 'Top per popolarità',
+        })),
+
+      // STAGIONE CORRENTE — carousel.
       loading ? el(SkeletonGrid, { count: 6 }) : null,
-      !loading && seasonalItems.length
-        ? el(FadeIn, {}, el(AnimeGrid, { items: seasonalItems, onPress: openDetail }))
+      !loading && seasonRow.length
+        ? el(FadeIn, {},
+            el(ContentRow, {
+              title: `${s.home.seasonal}${seasonal ? ` · ${seasonal.season} ${seasonal.year}` : ''}`,
+              items: seasonRow,
+              onPress: openDetail,
+            }))
         : !loading ? el(EmptyState, { icon: 'tv-outline', title: s.empty.seasonalEmpty, body: s.home.emptySeasonal }) : null,
-      el(Text, { style: styles.sectionTitle }, s.home.popular),
-      !loading ? el(FadeIn, {}, el(AnimeGrid, { items: popular, onPress: openDetail })) : null,
+
       error ? el(ErrorState, { message: error, onRetry: load }) : null));
 }

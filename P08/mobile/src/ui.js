@@ -141,6 +141,69 @@ export const styles = StyleSheet.create({
     shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.4, shadowRadius: 4,
   },
   toastText: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, textAlign: 'center' },
+  // === Cinema Dark (Netflix-inspired) — hero banner, righe carousel, card grandi ===
+  heroWrap: {
+    width: '100%', height: 340, backgroundColor: tokens.colors.bgBase,
+    overflow: 'hidden', justifyContent: 'flex-end',
+  },
+  heroImage: { width: '100%', height: 340, resizeMode: 'cover' },
+  heroPlaceholder: { width: '100%', height: 340, alignItems: 'center', justifyContent: 'center' },
+  heroOverlay: {
+    position: 'absolute', left: 0, right: 0, bottom: 0, height: 220,
+    backgroundColor: 'rgba(8,9,14,0.72)',
+  },
+  heroContent: { padding: tokens.spacing.md, paddingBottom: tokens.spacing.lg },
+  heroTitle: {
+    color: tokens.colors.textPrimary, fontSize: tokens.type.display, fontWeight: '800',
+    letterSpacing: 0.2, marginBottom: 6, textShadowColor: 'rgba(0,0,0,0.6)',
+    textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4,
+  },
+  heroMeta: {
+    color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginBottom: tokens.spacing.sm,
+  },
+  heroSynopsis: {
+    color: tokens.colors.textSecondary, fontSize: tokens.type.small, lineHeight: 18,
+    marginBottom: tokens.spacing.md,
+  },
+  heroButtons: { flexDirection: 'row' },
+  heroBtn: {
+    flexDirection: 'row', alignItems: 'center', borderRadius: tokens.radius.sm,
+    paddingHorizontal: tokens.spacing.md, paddingVertical: 10, marginRight: tokens.spacing.sm,
+  },
+  heroBtnPrimary: { backgroundColor: tokens.colors.accentPrimary },
+  heroBtnPrimaryText: { color: '#FFFFFF', fontSize: tokens.type.body, fontWeight: '700' },
+  heroBtnGhost: {
+    backgroundColor: 'rgba(255,255,255,0.14)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)',
+  },
+  heroBtnGhostText: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, fontWeight: '600' },
+  rowSection: { marginTop: tokens.spacing.lg },
+  rowHeader: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: tokens.spacing.md, marginBottom: tokens.spacing.sm,
+  },
+  rowTitle: {
+    color: tokens.colors.textPrimary, fontSize: tokens.type.section, fontWeight: '700', letterSpacing: 0.2,
+  },
+  rowSeeAll: { color: tokens.colors.accentTertiary, fontSize: tokens.type.small, fontWeight: '600' },
+  rowScroll: { paddingHorizontal: tokens.spacing.md },
+  contentCard: {
+    width: 120, marginRight: tokens.spacing.sm, borderRadius: tokens.radius.md,
+    overflow: 'hidden', backgroundColor: tokens.colors.bgSurface,
+    elevation: 3, shadowColor: '#000000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35, shadowRadius: 4,
+  },
+  contentCover: { width: '100%', height: 170, resizeMode: 'cover' },
+  contentCoverPlaceholder: {
+    width: '100%', height: 170, alignItems: 'center', justifyContent: 'center',
+  },
+  contentTitle: {
+    color: tokens.colors.textPrimary, fontSize: tokens.type.small, fontWeight: '600',
+    paddingHorizontal: tokens.spacing.sm, paddingTop: tokens.spacing.xs,
+  },
+  contentMeta: {
+    color: tokens.colors.textSecondary, fontSize: tokens.type.caption,
+    paddingHorizontal: tokens.spacing.sm, paddingTop: 2, paddingBottom: tokens.spacing.sm,
+  },
 });
 
 export function Chip({ label, active, onPress }) {
@@ -303,4 +366,65 @@ export function ToastHost() {
   if (!msg) return null;
   return el(Animated.View, { pointerEvents: 'none', style: [styles.toast, { opacity }] },
     el(Text, { style: styles.toastText }, msg));
+}
+
+// === Cinema Dark (Netflix-inspired) — hero banner, righe carousel, card grandi ===
+// HeroBanner: backdrop grande + overlay scuro + titolo/meta/sinossi + CTA (Play/Info). Fade-in animato.
+export function HeroBanner({ item, onPress, onInfo }) {
+  const opacity = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    Animated.timing(opacity, { toValue: 1, duration: 400, useNativeDriver: true }).start();
+  }, []);
+  if (!item) return null;
+  const meta = `${item.year || '—'} · ${item.format || '—'} · ★ ${item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : '—'}`;
+  const cover = item.coverImageUrl || item.bannerImageUrl;
+  const initial = (item.title || '?').trim().charAt(0).toUpperCase();
+  return el(Animated.View, { style: [{ opacity }, styles.heroWrap] },
+    cover
+      ? el(Image, { source: { uri: cover }, style: styles.heroImage })
+      : el(View, { style: [styles.heroPlaceholder, { backgroundColor: coverColor(item.anilistId) }] },
+          el(Text, { style: { fontSize: 56, color: '#FFFFFF', fontWeight: '700' } }, initial)),
+    el(View, { style: styles.heroOverlay }),
+    el(View, { style: styles.heroContent },
+      el(Text, { style: styles.heroTitle, numberOfLines: 2 }, item.title || '—'),
+      el(Text, { style: styles.heroMeta }, meta),
+      item.description ? el(Text, { style: styles.heroSynopsis, numberOfLines: 3 }, item.description) : null,
+      el(View, { style: styles.heroButtons },
+        onPress ? el(Pressable, { onPress: () => onPress(item.anilistId), style: [styles.heroBtn, styles.heroBtnPrimary] },
+          el(Text, { style: styles.heroBtnPrimaryText }, '▸ Play')) : null,
+        onInfo ? el(Pressable, { onPress: () => onInfo(item.anilistId), style: [styles.heroBtn, styles.heroBtnGhost] },
+          el(Text, { style: styles.heroBtnGhostText }, 'Info')) : null)));
+}
+
+// SectionHeader: titolo sezione + sottotitolo opzionale + link "Vedi tutto".
+export function SectionHeader({ title, subtitle, onSeeAll, seeAllLabel }) {
+  return el(View, { style: styles.rowHeader },
+    el(View, {},
+      el(Text, { style: styles.rowTitle }, title),
+      subtitle ? el(Text, { style: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginTop: 2 } }, subtitle) : null),
+    onSeeAll ? el(Pressable, { onPress: onSeeAll }, el(Text, { style: styles.rowSeeAll }, seeAllLabel || 'Vedi tutto')) : null);
+}
+
+// ContentCard: thumbnail verticale grande (stile Netflix row) con titolo/meta sotto.
+export function ContentCard({ item, onPress }) {
+  const initial = (item.title || '?').trim().charAt(0).toUpperCase();
+  const meta = `${item.year || '—'} · ★ ${item.averageScore !== null && item.averageScore !== undefined ? item.averageScore : '—'}`;
+  const cover = item.coverImageUrl
+    ? el(Image, { source: { uri: item.coverImageUrl }, style: styles.contentCover })
+    : el(View, { style: [styles.contentCoverPlaceholder, { backgroundColor: coverColor(item.anilistId) }] },
+        el(Text, { style: { fontSize: 32, color: '#FFFFFF', fontWeight: '700' } }, initial));
+  const handlePress = onPress ? () => onPress(item.anilistId) : undefined;
+  return el(Pressable, { onPress: handlePress, style: styles.contentCard },
+    cover,
+    el(Text, { style: styles.contentTitle, numberOfLines: 1 }, item.title || '—'),
+    el(Text, { style: styles.contentMeta }, meta));
+}
+
+// ContentRow: riga carousel orizzontale (ScrollView) con SectionHeader + ContentCard.
+export function ContentRow({ title, items, onPress, onSeeAll, seeAllLabel, subtitle }) {
+  if (!items || items.length === 0) return null;
+  return el(View, { style: styles.rowSection },
+    el(SectionHeader, { title, subtitle, onSeeAll, seeAllLabel }),
+    el(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: styles.rowScroll },
+      items.map((it) => el(ContentCard, { key: it.anilistId, item: it, onPress: onPress }))));
 }
