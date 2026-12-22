@@ -1,7 +1,7 @@
 // P08 mobile — client API verso backend P08 (zero-dep: fetch nativo RN).
 // Base URL: EXPO_PUBLIC_API_URL (env Expo) o default.
 // Default = quick-tunnel Cloudflare che espone il PC (backend :3000) su una URL pubblica HTTPS.
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://identifies-nokia-consoles-controls.trycloudflare.com/api/v1';
+const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://homepage-philips-vocational-harry.trycloudflare.com/api/v1';
 
 // Step A1b: la gestione token vive ora nel modulo dedicado session.js (base per Tier D).
 // Re-export qui per backward-compat (OnboardingScreen importa { api, setTokens } da api.js).

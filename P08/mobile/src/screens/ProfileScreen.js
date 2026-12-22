@@ -1,28 +1,96 @@
-// P08 mobile — Step A2c: tab Profilo. Per l'ospite mostra login/registrazione (apre lo screen Auth);
-// per l'utente autenticato mostra il profilo con logout. Rimpiace il vecchio "gate" Onboarding.
+// P08 mobile — Profile screen: redesigned with stats, preferences, and quick actions.
+// Guest view: login/register prompt. Auth view: rich profile with user data.
 import * as React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View, Pressable } from 'react-native';
 import { useAuth } from '../auth.js';
+import { api } from '../api.js';
 import { s } from '../strings.js';
-import { el, styles, Button } from '../ui.js';
+import { el, styles, tokens, Button, Chip, FadeIn } from '../ui.js';
 
 export default function ProfileScreen({ navigation }) {
   const auth = useAuth();
+  const [user, setUser] = React.useState(null);
+  const [prefs, setPrefs] = React.useState([]);
+  const [libraryStats, setLibraryStats] = React.useState({ watched: 0, planned: 0, watching: 0 });
+  const [loading, setLoading] = React.useState(true);
+
+  const loadData = React.useCallback(async () => {
+    if (!auth.authed) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    try {
+      const [meRes, prefsRes, libRes] = await Promise.all([
+        api.me().catch(() => null),
+        api.getPreferences().catch(() => ({ items: [] })),
+        api.libraryList().catch(() => ({ items: [] })),
+      ]);
+      setUser(meRes || auth.user || {});
+      setPrefs((prefsRes && prefsRes.items) || []);
+      
+      const libItems = (libRes && libRes.items) || [];
+      const watched = libItems.filter(i => i.status === 'COMPLETED' || i.status === 'WATCHED').length;
+      const watching = libItems.filter(i => i.status === 'WATCHING' || i.status === 'IN_PROGRESS').length;
+      const planned = libItems.filter(i => i.status === 'PLANNED' || i.status === 'PLANNED_TO_WATCH').length;
+      setLibraryStats({ watched, watching, planned });
+    } catch (e) {
+      console.warn('Profile load error:', e);
+    } finally {
+      setLoading(false);
+    }
+  }, [auth.authed, auth.user]);
+
+  React.useEffect(() => { loadData(); }, [loadData]);
 
   if (!auth.authed) {
     return el(View, { style: styles.screen },
       el(ScrollView, { contentContainerStyle: styles.pad },
         el(Text, { style: styles.title }, s.profile.guestTitle),
-        el(Text, { style: styles.muted }, s.profile.guestBody),
+        el(Text, { style: styles.muted, marginBottom: tokens.spacing.md }, s.profile.guestBody),
         el(Button, { label: s.auth.signIn, primary: true, onPress: () => navigation.navigate('Auth') }),
+        el(View, { marginTop: tokens.spacing.sm }),
         el(Button, { label: s.auth.register, onPress: () => navigation.navigate('Auth') })));
   }
 
-  const user = auth.user || {};
-  const label = user.displayName || user.email || '';
+  const displayName = (user && (user.displayName || user.email)) || '';
+  const email = (user && user.email) || '';
+
   return el(View, { style: styles.screen },
-    el(ScrollView, { contentContainerStyle: styles.pad },
-      el(Text, { style: styles.title }, s.profile.title),
-      el(Text, { style: styles.subtitle }, `${s.profile.signedInAs}: ${label}`),
+    el(ScrollView, { contentContainerStyle: styles.pad, refreshControl: el(RefreshControl, { refreshing: loading, onRefresh: loadData, tintColor: tokens.colors.accentPrimary }) },
+      // Header card with avatar placeholder + name/email
+      el(FadeIn, {},
+        el(View, { style: { backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.md, padding: tokens.spacing.md, marginBottom: tokens.spacing.md, alignItems: 'center' } },
+          el(View, { style: { width: 64, height: 64, borderRadius: 32, backgroundColor: tokens.colors.accentPrimary, justifyContent: 'center', alignItems: 'center', marginBottom: tokens.spacing.sm } },
+            el(Text, { style: { color: '#fff', fontSize: 28, fontWeight: 'bold' } }, displayName.charAt(0).toUpperCase())),
+          el(Text, { style: { fontSize: tokens.type.title, fontWeight: 'bold', color: tokens.colors.textPrimary, marginBottom: tokens.spacing.xs } }, displayName),
+          el(Text, { style: { fontSize: tokens.type.small, color: tokens.colors.textMuted } }, email))),
+
+      // Stats section
+      el(Text, { style: styles.sectionTitle }, s.profile.stats || 'Statistiche'),
+      el(View, { style: { flexDirection: 'row', gap: tokens.spacing.sm, marginBottom: tokens.spacing.md } },
+        el(View, { style: { flex: 1, backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.sm, padding: tokens.spacing.md, alignItems: 'center' } },
+          el(Text, { style: { fontSize: tokens.type.title, fontWeight: 'bold', color: tokens.colors.accentPrimary } }, String(libraryStats.watched)),
+          el(Text, { style: { fontSize: tokens.type.tiny, color: tokens.colors.textMuted } }, 'Visti')),
+        el(View, { style: { flex: 1, backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.sm, padding: tokens.spacing.md, alignItems: 'center' } },
+          el(Text, { style: { fontSize: tokens.type.title, fontWeight: 'bold', color: tokens.colors.accentPrimary } }, String(libraryStats.watching)),
+          el(Text, { style: { fontSize: tokens.type.tiny, color: tokens.colors.textMuted } }, 'In corso')),
+        el(View, { style: { flex: 1, backgroundColor: tokens.colors.bgSurface, borderRadius: tokens.radius.sm, padding: tokens.spacing.md, alignItems: 'center' } },
+          el(Text, { style: { fontSize: tokens.type.title, fontWeight: 'bold', color: tokens.colors.accentPrimary } }, String(libraryStats.planned)),
+          el(Text, { style: { fontSize: tokens.type.tiny, color: tokens.colors.textMuted } }, 'Da vedere'))),
+
+      // Preferences section
+      prefs.length > 0 ? el(View, {},
+        el(Text, { style: styles.sectionTitle }, s.profile.preferences || 'Preferenze'),
+        el(View, { style: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.spacing.xs, marginBottom: tokens.spacing.md } },
+          prefs.slice(0, 8).map((p, idx) => el(Chip, { key: idx, label: p.name || p.label || String(p), active: false })))) : null,
+
+      // Quick actions
+      el(Text, { style: styles.sectionTitle }, s.profile.quickActions || 'Azioni rapide'),
+      el(View, { style: { gap: tokens.spacing.sm, marginBottom: tokens.spacing.lg } },
+        el(Button, { label: 'Esplora anime', onPress: () => navigation.navigate('Esplora') }),
+        el(Button, { label: 'La mia libreria', onPress: () => navigation.navigate('Libreria') })),
+
+      // Logout
       el(Button, { label: s.profile.logout, onPress: () => auth.signOut() })));
 }

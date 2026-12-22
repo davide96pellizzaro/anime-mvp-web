@@ -6,6 +6,7 @@ export const it = {
     title: 'Profilo', guestTitle: 'Accedi al tuo profilo',
     guestBody: 'Registrati o accedi per gestire la tua libreria, votare e partecipare alle discussioni.',
     logout: 'Esci', signedInAs: 'Connesso come',
+    stats: 'Statistiche', preferences: 'Preferenze', quickActions: 'Azioni rapide',
   },
   auth: {
     email: 'Email', password: 'Password', displayName: 'Nome (opzionale)',
