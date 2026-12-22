@@ -19,7 +19,12 @@ const SORTS = {
 };
 
 function send(res, code, obj) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Sync-Token',
+  });
   res.end(JSON.stringify(obj));
 }
 
@@ -87,6 +92,16 @@ export function createServer(db) {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const pathname = url.pathname;
+    // CORS preflight: rispondi subito a OPTIONS con 204.
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Sync-Token',
+        'Access-Control-Max-Age': '86400',
+      });
+      return res.end();
+    }
     try {
       if (pathname === '/health' && req.method === 'GET') {
         return send(res, 200, { status: 'ok', service: 'anime-mvp-backend', version: VERSION });
