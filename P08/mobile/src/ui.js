@@ -300,6 +300,31 @@ export const styles = StyleSheet.create({
     shadowColor: '#000000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.4, shadowRadius: 4,
   },
   toastText: { color: tokens.colors.textPrimary, fontSize: tokens.type.body, textAlign: 'center' },
+  // --- Header animeoo (logo SVG+vettoriale, niente immagine pesante) ---
+  appHeader: {
+    width: '100%', backgroundColor: '#120E26', borderRadius: tokens.radius.lg,
+    marginHorizontal: tokens.spacing.md, marginTop: tokens.spacing.md, overflow: 'hidden',
+    borderWidth: 1, borderColor: tokens.colors.glassBorder,
+  },
+  headerGlow: {
+    position: 'absolute', right: -70, top: -70, width: 190, height: 190, borderRadius: 95,
+    backgroundColor: 'rgba(124,92,255,0.28)',
+  },
+  headerGlow2: {
+    position: 'absolute', left: -50, bottom: -60, width: 150, height: 150, borderRadius: 75,
+    backgroundColor: 'rgba(255,107,129,0.16)',
+  },
+  headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: tokens.spacing.md, paddingVertical: tokens.spacing.md },
+  headerLogo: { width: 56, height: 56, borderRadius: tokens.radius.md },
+  headerTexts: { marginLeft: tokens.spacing.md, justifyContent: 'center' },
+  headerName: { color: tokens.colors.textPrimary, fontSize: 27, fontWeight: '800', letterSpacing: 0.4 },
+  headerNameAccent: { color: tokens.colors.accentSecondary, fontSize: 27, fontWeight: '800', letterSpacing: 0.4 },
+  headerTagline: { color: tokens.colors.textSecondary, fontSize: tokens.type.small, marginTop: 3 },
+  headerSpark: { position: 'absolute', color: tokens.colors.accentSecondary, fontSize: 13 },
+  headerSparkCyan: { position: 'absolute', color: tokens.colors.accentTertiary, fontSize: 10 },
+  // --- Auto carousel (pausa-movimento-pausa, ciclo) ---
+  autoClip: { overflow: 'hidden' },
+  autoTrack: { flexDirection: 'row', paddingLeft: tokens.spacing.md },
 });
 
 export function Chip({ label, active, onPress }) {
@@ -482,6 +507,43 @@ export function HeroBanner({ item, onPress, onInfo }) {
         item.description ? el(Text, { style: styles.heroSynopsis, numberOfLines: 3 }, item.description) : null)));
 }
 
+// Logo animeoo (SVG vettoriale inline: zero peso, zero dipendenze): badge gradiente
+// viola→rosa, "oo" come occhi anime (pupille +highlight), sparkle ambra.
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
+  + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+  + '<stop offset="0" stop-color="#7C5CFF"/>'
+  + '<stop offset="0.55" stop-color="#C026D3"/>'
+  + '<stop offset="1" stop-color="#FF6B81"/>'
+  + '</linearGradient></defs>'
+  + '<rect width="96" height="96" rx="24" fill="url(#g)"/>'
+  + '<ellipse cx="34" cy="55" rx="13" ry="15" fill="#FFFFFF"/>'
+  + '<ellipse cx="62" cy="55" rx="13" ry="15" fill="#FFFFFF"/>'
+  + '<circle cx="36" cy="57" r="6" fill="#3B1D77"/>'
+  + '<circle cx="64" cy="57" r="6" fill="#3B1D77"/>'
+  + '<circle cx="38.5" cy="53.5" r="2.1" fill="#FFFFFF"/>'
+  + '<circle cx="66.5" cy="53.5" r="2.1" fill="#FFFFFF"/>'
+  + '<path d="M75 9 L77.6 15.4 L84 18 L77.6 20.6 L75 27 L72.4 20.6 L66 18 L72.4 15.4 Z" fill="#FFB454"/>'
+  + '<path d="M19 19 L20.6 22.4 L24 24 L20.6 25.6 L19 29 L17.4 25.6 L14 24 L17.4 22.4 Z" fill="#FFB454" opacity="0.75"/>'
+  + '</svg>';
+const LOGO_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(LOGO_SVG);
+
+// Header brand animeoo: logo + nome ("oo" in ambra) + tagline + sparkles.
+// Leggerissimo (niente immagine raster): niente "affanno" di caricamento.
+export function AppHeader() {
+  return el(View, { style: styles.appHeader },
+    el(View, { style: styles.headerGlow }),
+    el(View, { style: styles.headerGlow2 }),
+    el(View, { style: styles.headerRow },
+      el(Image, { source: { uri: LOGO_URI }, style: styles.headerLogo }),
+      el(View, { style: styles.headerTexts },
+        el(Text, { style: styles.headerName },
+          'anime', el(Text, { style: styles.headerNameAccent }, 'oo')),
+        el(Text, { style: styles.headerTagline }, s.brand.tagline))),
+    el(Text, { style: [styles.headerSpark, { top: 12, right: 30 }] }, '✦'),
+    el(Text, { style: [styles.headerSparkCyan, { top: 42, right: 66 }] }, '✦'),
+    el(Text, { style: [styles.headerSpark, { bottom: 12, left: '45%', fontSize: 9, opacity: 0.7 }] }, '✦'));
+}
+
 // SectionHeader: titolo sezione + sottotitolo opzionale + link "Vedi tutto".
 export function SectionHeader({ title, subtitle, onSeeAll, seeAllLabel }) {
   return el(View, { style: styles.rowHeader },
@@ -498,7 +560,44 @@ export function ContentRow({ title, items, onPress, onSeeAll, seeAllLabel, subti
   return el(View, { style: styles.rowSection },
     el(SectionHeader, { title, subtitle, onSeeAll, seeAllLabel }),
     el(ScrollView, { horizontal: true, showsHorizontalScrollIndicator: false, style: styles.rowScroll },
-      items.map((it, i) => el(Card, { key: it.anilistId || it.id || i, item: it, index: i }))));
+      items.map((it, i) => el(Card, { key: it.anilistId || it.id || i, item: it, index: i, onPress }))));
+}
+
+// Auto carousel: scorrimento piano a step (pausa-movimento-pausa-…), poi retour al
+// primo con lo stesso ritmo, e ciclo. Le card restano premibili (aprono il dettaglio).
+export function AutoCarousel({ title, subtitle, items, onPress, cardWidth = 128, gap = 8, moveMs = 650, pauseMs = 1400 }) {
+  const list = items || [];
+  const x = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    if (list.length < 2) return undefined;
+    let cancelled = false;
+    let timer = null;
+    const step = cardWidth + gap;
+    // Sequenza: avanti 1..n-1, poi indietro n-2..0 (ciclo), ripetuta.
+    const seq = [];
+    for (let i = 1; i < list.length; i++) seq.push(i);
+    for (let i = list.length - 2; i >= 0; i--) seq.push(i);
+    let idx = 0;
+    x.setValue(0);
+    const tick = () => {
+      if (cancelled) return;
+      Animated.timing(x, { toValue: -(seq[idx % seq.length] * step), duration: moveMs, useNativeDriver: true }).start(() => {
+        if (cancelled) return;
+        timer = setTimeout(() => { idx += 1; tick(); }, pauseMs);
+      });
+    };
+    timer = setTimeout(tick, pauseMs);
+    return () => { cancelled = true; if (timer) clearTimeout(timer); };
+  }, [list.length, cardWidth, gap, moveMs, pauseMs]);
+  if (!list.length) return null;
+  return el(View, { style: styles.rowSection },
+    el(SectionHeader, { title, subtitle }),
+    el(View, { style: styles.autoClip },
+      el(Animated.View, { style: [styles.autoTrack, { transform: [{ translateX: x }] }] },
+        list.map((it, i) => el(ContentCard, {
+          key: it.anilistId || i, item: it,
+          onPress: onPress ? () => onPress(it.anilistId) : undefined,
+        })))));
 }
 
 // Poster card per griglia (Cerca/stagionali): copertina + badge voto + titolo/meta.

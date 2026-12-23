@@ -1,12 +1,15 @@
 // P08 mobile — stringhe UI externalizzate (IT first, i18n-ready; carry-forward P06/A3: mai hard-coded nei componenti).
 export const it = {
-  appTitle: 'Anime MVP',
+  appTitle: 'animeoo',
+  brand: { name: 'animeoo', tagline: 'Il tuo mondo anime' },
   tabs: { home: 'Home', explore: 'Cerca', library: 'Libreria', community: 'Community', profile: 'Profilo' },
   profile: {
     title: 'Profilo', guestTitle: 'Accedi al tuo profilo',
     guestBody: 'Registrati o accedi per gestire la tua libreria, votare e partecipare alle discussioni.',
     logout: 'Esci', signedInAs: 'Connesso come',
     stats: 'Statistiche', preferences: 'Preferenze', quickActions: 'Azioni rapide',
+    editPreferences: 'Modifica preferenze', savePreferences: 'Salva preferenze', cancelEdit: 'Annulla',
+    noPreferences: 'Nessuna preferenza: scegline fino a 5.',
   },
   auth: {
     email: 'Email', password: 'Password', displayName: 'Nome (opzionale)',
@@ -62,7 +65,7 @@ export const it = {
     selectAnime: 'Seleziona anime', searchAnime: 'Cerca anime…', changeAnime: 'Cambia anime',
     selected: 'Anime selezionato', noMatch: 'Nessun anime trovato', close: 'Chiudi', pickAnime: 'Scegli un anime',
   },
-  common: { loading: 'Caricamento…', error: 'Errore', retry: 'Riprova', cancel: 'Annulla', confirm: 'Conferma', saving: 'Salvataggio…', back: 'Indietro', version: 'v2.1 · 2026-12-23' },
+  common: { loading: 'Caricamento…', error: 'Errore', retry: 'Riprova', cancel: 'Annulla', confirm: 'Conferma', saving: 'Salvataggio…', back: 'Indietro', version: 'v2.2 · 2026-12-23' },
   feedback: {
     addedToLibrary: 'Aggiunto alla libreria', removedFromLibrary: 'Rimosso dalla libreria',
     episodeAdded: 'Episodio aggiunto', ratingSaved: 'Valutazione salvata', episodesUpdated: 'Puntate aggiornate',

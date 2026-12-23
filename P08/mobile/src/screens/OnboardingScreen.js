@@ -1,13 +1,10 @@
 // P08 mobile — S1 Onboarding (auth + preferenze generi ≤5). Wireframe P06 §4.1; comportamento dal prototipo §6.
 import * as React from 'react';
-import { ScrollView, Text, TextInput, View, Alert, Image } from 'react-native';
+import { ScrollView, Text, TextInput, View, Alert } from 'react-native';
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { s } from '../strings.js';
-import { el, styles, tokens, Chip, Button } from '../ui.js';
-
-// M2d — banner hero onboarding con immagine reale (copertina AniList CDN).
-const ONBOARDING_HERO = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx101922-WBsBl0ClmgYL.jpg';
+import { el, styles, tokens, Chip, Button, AppHeader } from '../ui.js';
 
 export default function OnboardingScreen({ navigation }) {
   const auth = useAuth();
@@ -32,7 +29,15 @@ export default function OnboardingScreen({ navigation }) {
         ? { email: email.trim(), password, displayName: displayName.trim() || undefined }
         : { email: email.trim(), password };
       if (mode === 'register') await auth.register(body); else await auth.login(body);
-      setStep('prefs');
+      // Preferenze già salvate per questo account → non chiedere di nuovo: stesso account
+      // ha sempre le stesse preferenze (backend /me/preferences).
+      try {
+        const prefs = await api.getPreferences();
+        setChips((prefs && prefs.genreChips) || []);
+        if (navigation) navigation.navigate('Tabs');
+      } catch {
+        setStep('prefs'); // Account nuovo o senza preferenze: chiedi ora (e salva sul backend).
+      }
     } catch (e) {
       Alert.alert(s.common.error, e && e.message ? e.message : String(e));
     } finally {
@@ -55,8 +60,7 @@ export default function OnboardingScreen({ navigation }) {
   if (step === 'auth') {
     return el(View, { style: styles.screen },
       el(ScrollView, { contentContainerStyle: styles.pad },
-        el(View, { style: styles.heroBanner },
-          el(Image, { source: { uri: ONBOARDING_HERO }, style: styles.heroImage })),
+        el(AppHeader),
         el(Text, { style: styles.title }, s.onboarding.welcome),
         el(Text, { style: styles.subtitle }, s.appTitle),
         el(TextInput, {
@@ -88,8 +92,7 @@ export default function OnboardingScreen({ navigation }) {
 
   return el(View, { style: styles.screen },
     el(ScrollView, { contentContainerStyle: styles.pad },
-      el(View, { style: styles.heroBanner },
-        el(Image, { source: { uri: ONBOARDING_HERO }, style: styles.heroImage })),
+      el(AppHeader),
       el(Text, { style: styles.sectionTitle }, s.onboarding.pickGenres),
       el(View, { style: styles.chipRow },
         s.genreOptions.map((g) => el(Chip, {

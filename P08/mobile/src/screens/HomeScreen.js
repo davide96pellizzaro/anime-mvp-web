@@ -6,7 +6,7 @@ import { Text, View, ScrollView } from 'react-native';
 import { api } from '../api.js';
 import { useAuth } from '../auth.js';
 import { s } from '../strings.js';
-import { el, styles, tokens, HeroBanner, SectionHeader, AnimeGrid, SkeletonGrid, EmptyState, ErrorState, FadeIn, SlideUp, RefreshControl, ThreadCard, RankCard, ReviewCard, ContentRow } from '../ui.js';
+import { el, styles, tokens, AppHeader, SectionHeader, AnimeGrid, SkeletonGrid, EmptyState, ErrorState, FadeIn, SlideUp, RefreshControl, ThreadCard, RankCard, ReviewCard, AutoCarousel } from '../ui.js';
 
 // Riga orizzontale generica con header di sezione.
 function HRow({ title, subtitle, children }) {
@@ -64,13 +64,9 @@ export default function HomeScreen({ navigation }) {
   const openThread = (threadId) => navigation.navigate('Thread', { threadId });
 
   const seasonalItems = (seasonal && seasonal.items) || [];
-  const heroRaw = seasonalItems.length ? seasonalItems[0] : popular[0];
-  // Arricchisci hero coi dati social (voti/community) se disponibili dalle ranking.
-  const hero = heroRaw ? (() => {
-    const rk = rankings.find((r) => r.anilistId === heroRaw.anilistId);
-    return rk ? { ...heroRaw, ratingCount: rk.ratingCount } : heroRaw;
-  })() : null;
-  const seasonGrid = seasonalItems.slice(1, 12);
+  // L'hero banner pesante è stato sostituito dall'intestazione brand animeoo:
+  // la griglia stagionale mostra ora tutti i titoli (prima il primo era riservato all'hero).
+  const seasonGrid = seasonalItems.slice(0, 12);
 
   return el(View, { style: styles.screen },
     el(ScrollView, {
@@ -78,14 +74,12 @@ export default function HomeScreen({ navigation }) {
       contentContainerStyle: { paddingBottom: tokens.spacing.lg },
       refreshControl: el(RefreshControl, { refreshing, onRefresh, tintColor: tokens.colors.accentPrimary }),
     },
-      // HERO — stagionale/popolare con stats social (★ voto, recensioni). Nessun tasto Play.
-      loading ? el(View, { style: styles.heroWrap }) : null,
-      !loading && hero ? el(FadeIn, {},
-        el(HeroBanner, { item: hero, onPress: openDetail, onInfo: openDetail })) : null,
+      // HEADER brand animeoo: logo vettoriale + nome + tagline (leggero, niente image raster).
+      el(AppHeader),
 
-      // PER TE (solo autenticati) — carousel personalizzato.
+      // PER TE (solo autenticati) — auto carousel: pausa-movimento-pausa, ciclo.
       auth.authed && feed.length
-        ? el(SlideUp, {}, el(ContentRow, { title: s.home.forYou, items: feed, onPress: openDetail }))
+        ? el(SlideUp, {}, el(AutoCarousel, { title: s.home.forYou, items: feed, onPress: openDetail }))
         : null,
 
       // DISCUSSIONI CALDE — thread community con conteggio commenti.

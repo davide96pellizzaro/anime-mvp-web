@@ -1,18 +1,41 @@
 // P08 mobile — Profile screen: redesigned with stats, preferences, and quick actions.
 // Guest view: login/register prompt. Auth view: rich profile with user data.
 import * as React from 'react';
-import { ScrollView, Text, View, Pressable } from 'react-native';
+import { ScrollView, Text, View, Pressable, Alert } from 'react-native';
 import { useAuth } from '../auth.js';
 import { api } from '../api.js';
 import { s } from '../strings.js';
-import { el, styles, tokens, Button, Chip, FadeIn, RefreshControl } from '../ui.js';
+import { el, styles, tokens, Button, Chip, FadeIn, RefreshControl, showToast } from '../ui.js';
 
 export default function ProfileScreen({ navigation }) {
   const auth = useAuth();
   const [user, setUser] = React.useState(null);
-  const [prefs, setPrefs] = React.useState([]);
+  const [genreChips, setGenreChips] = React.useState([]);
+  const [editing, setEditing] = React.useState(false);
+  const [editChips, setEditChips] = React.useState([]);
+  const [savingPrefs, setSavingPrefs] = React.useState(false);
   const [libraryStats, setLibraryStats] = React.useState({ watched: 0, planned: 0, watching: 0 });
   const [loading, setLoading] = React.useState(true);
+
+  const toggleEditChip = (g) => setEditChips((prev) => {
+    if (prev.includes(g)) return prev.filter((x) => x !== g);
+    if (prev.length >= 5) return prev; // max 5 generi (regola backend/onboarding)
+    return [...prev, g];
+  });
+
+  const savePrefs = async () => {
+    setSavingPrefs(true);
+    try {
+      await api.putPreferences({ genreChips: editChips, favoriteAnimeIds: [] });
+      setGenreChips(editChips);
+      setEditing(false);
+      showToast(s.feedback.preferencesSaved);
+    } catch (e) {
+      Alert.alert(s.common.error, e && e.message ? e.message : String(e));
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
 
   const loadData = React.useCallback(async () => {
     if (!auth.authed) {
@@ -23,11 +46,13 @@ export default function ProfileScreen({ navigation }) {
     try {
       const [meRes, prefsRes, libRes] = await Promise.all([
         api.me().catch(() => null),
-        api.getPreferences().catch(() => ({ items: [] })),
+        api.getPreferences().catch(() => null),
         api.libraryList().catch(() => ({ items: [] })),
       ]);
       setUser(meRes || auth.user || {});
-      setPrefs((prefsRes && prefsRes.items) || []);
+      // Backend: { genreChips: [...], favoriteAnimeIds: [...], updatedAt } (404 se assente).
+      setGenreChips((prefsRes && prefsRes.genreChips) || []);
+      setEditChips((prefsRes && prefsRes.genreChips) || []);
       
       const libItems = (libRes && libRes.items) || [];
       // Status backend: 'planned' | 'watching' | 'done' (minuscolo).
@@ -80,11 +105,23 @@ export default function ProfileScreen({ navigation }) {
           el(Text, { style: { fontSize: tokens.type.title, fontWeight: 'bold', color: tokens.colors.accentPrimary } }, String(libraryStats.planned)),
           el(Text, { style: { fontSize: tokens.type.tiny, color: tokens.colors.textMuted } }, 'Da vedere'))),
 
-      // Preferences section
-      prefs.length > 0 ? el(View, {},
-        el(Text, { style: styles.sectionTitle }, s.profile.preferences || 'Preferenze'),
-        el(View, { style: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.spacing.xs, marginBottom: tokens.spacing.md } },
-          prefs.slice(0, 8).map((p, idx) => el(Chip, { key: idx, label: p.name || p.label || String(p), active: false })))) : null,
+      // Preferences section — read-only; "Modifica preferenze" → editing chip + salvataggio backend.
+      el(View, {},
+        el(Text, { style: styles.sectionTitle }, s.profile.preferences),
+        !editing
+          ? el(View, {},
+              el(View, { style: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.spacing.xs, marginBottom: tokens.spacing.md } },
+                genreChips.map((g) => el(Chip, { key: g, label: g, active: true })),
+                genreChips.length === 0
+                  ? el(Text, { style: { color: tokens.colors.textMuted, fontSize: tokens.type.small, marginBottom: tokens.spacing.sm } }, s.profile.noPreferences)
+                  : null),
+              el(Button, { label: s.profile.editPreferences, onPress: () => { setEditChips(genreChips.slice()); setEditing(true); } }))
+          : el(View, {},
+              el(View, { style: { flexDirection: 'row', flexWrap: 'wrap', gap: tokens.spacing.xs, marginBottom: tokens.spacing.md } },
+                s.genreOptions.map((g) => el(Chip, { key: g, label: g, active: editChips.includes(g), onPress: () => toggleEditChip(g) }))),
+              el(View, { style: { flexDirection: 'row', gap: tokens.spacing.sm } },
+                el(Button, { label: savingPrefs ? s.common.saving : s.profile.savePreferences, onPress: savePrefs, primary: true }),
+                el(Button, { label: s.profile.cancelEdit, onPress: () => { setEditChips(genreChips.slice()); setEditing(false); } })))),
 
       // Quick actions
       el(Text, { style: styles.sectionTitle }, s.profile.quickActions || 'Azioni rapide'),
