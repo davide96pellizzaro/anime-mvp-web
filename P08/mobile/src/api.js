@@ -1,7 +1,21 @@
 // P08 mobile — client API verso backend P08 (zero-dep: fetch nativo RN).
-// Base URL: EXPO_PUBLIC_API_URL (env Expo) o default.
-// Default = quick-tunnel Cloudflare che espone il PC (backend :3000) su una URL pubblica HTTPS.
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://marking-lounge-rainbow-thursday.trycloudflare.com/api/v1';
+// Base URL: EXPO_PUBLIC_API_URL (env Expo) o default quick-tunnel Cloudflare.
+// Override runtime: api-config.json (stesso origin della web app) consente di aggiornare
+// la URL del tunnel senza ricostruire il bundle (il default resta il fallback).
+const FALLBACK_API_BASE = 'https://doctrine-king-retain-something.trycloudflare.com/api/v1';
+let API_BASE = process.env.EXPO_PUBLIC_API_URL || FALLBACK_API_BASE;
+let apiConfigDone = false;
+async function ensureApiConfig() {
+  if (apiConfigDone) return;
+  apiConfigDone = true;
+  try {
+    const res = await fetch('api-config.json', { cache: 'no-store' });
+    if (res.ok) {
+      const cfg = await res.json();
+      if (cfg && typeof cfg.apiBase === 'string' && cfg.apiBase) API_BASE = cfg.apiBase;
+    }
+  } catch { /* nessuna config disponibile: usa il default */ }
+}
 
 // Step A1b: la gestione token vive ora nel modulo dedicado session.js (base per Tier D).
 // Re-export qui per backward-compat (OnboardingScreen importa { api, setTokens } da api.js).
@@ -13,6 +27,7 @@ export class ApiError extends Error {
 }
 
 async function request(method, path, body, retried = false) {
+  await ensureApiConfig();
   const headers = { 'Content-Type': 'application/json' };
   const accessToken = getAccessToken();
   if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
