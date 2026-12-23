@@ -92,6 +92,7 @@ export default function ProfileScreen({ navigation }) {
         el(Button, { label: 'Cerca anime', onPress: () => navigation.navigate('Cerca') }),
         el(Button, { label: 'La mia libreria', onPress: () => navigation.navigate('Library') })),
 
-      // Logout
-      el(Button, { label: s.profile.logout, onPress: () => auth.signOut() })));
+      // Logout + marker versione ( diagnosica cache/deploy: l'utente può dire quale versione vede)
+      el(Button, { label: s.profile.logout, onPress: () => auth.signOut() }),
+      el(Text, { style: { color: tokens.colors.textMuted, fontSize: tokens.type.caption, textAlign: 'center', marginTop: tokens.spacing.md } }, s.common.version)));
 }

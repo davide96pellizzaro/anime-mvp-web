@@ -2,7 +2,7 @@
 // Espone authed/user/login/register/logout via React Context + hook useAuth().
 // La gestione token resta nel modulo session.js (A1b); qui solo stato + azioni di alto livello.
 import * as React from 'react';
-import { api, setTokens, clearTokens, hasSession, restoreSession, persistUser } from './api.js';
+import { api, setTokens, clearTokens, hasSession, restoreSession, persistUser, onSessionLost } from './api.js';
 
 const AuthContext = React.createContext(null);
 
@@ -19,6 +19,10 @@ export function AuthProvider({ children }) {
     });
     return () => { cancelled = true; };
   }, []);
+
+  // Se la sessione viene persa (es. refresh token fallito in api.js), allinea subito la UI:
+  // le azioni gated tornano guest con il prompt LoginRequired invece di restare "morte".
+  React.useEffect(() => onSessionLost(() => { setAuthed(false); setUser(null); }), []);
 
   // Segna l'utente come autenticato (da usare dopo un login/register riuscito).
   function signIn(nextUser) {

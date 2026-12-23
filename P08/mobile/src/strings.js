@@ -62,7 +62,7 @@ export const it = {
     selectAnime: 'Seleziona anime', searchAnime: 'Cerca anime…', changeAnime: 'Cambia anime',
     selected: 'Anime selezionato', noMatch: 'Nessun anime trovato', close: 'Chiudi', pickAnime: 'Scegli un anime',
   },
-  common: { loading: 'Caricamento…', error: 'Errore', retry: 'Riprova', cancel: 'Annulla', confirm: 'Conferma', saving: 'Salvataggio…', back: 'Indietro' },
+  common: { loading: 'Caricamento…', error: 'Errore', retry: 'Riprova', cancel: 'Annulla', confirm: 'Conferma', saving: 'Salvataggio…', back: 'Indietro', version: 'v2.1 · 2026-12-23' },
   feedback: {
     addedToLibrary: 'Aggiunto alla libreria', removedFromLibrary: 'Rimosso dalla libreria',
     episodeAdded: 'Episodio aggiunto', ratingSaved: 'Valutazione salvata', episodesUpdated: 'Puntate aggiornate',

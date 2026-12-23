@@ -10,6 +10,17 @@ let accessToken = null;
 let refreshToken = null;
 let persistedUser = null;
 
+// Listener per "sessione persa" (es. refresh token fallito): AuthProvider si allinea
+// così la UI mostra subito il prompt di login invece di azioni gated che non funzionano.
+const sessionLostListeners = new Set();
+export function onSessionLost(fn) {
+  sessionLostListeners.add(fn);
+  return () => sessionLostListeners.delete(fn);
+}
+function emitSessionLost(reason) {
+  sessionLostListeners.forEach((fn) => { try { fn(reason); } catch { /* listener rotto: ignore */ } });
+}
+
 function writeBlob() {
   try {
     AsyncStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -22,6 +33,7 @@ export function setTokens(access, refresh) { accessToken = access; refreshToken 
 export function clearTokens() {
   accessToken = null; refreshToken = null; persistedUser = null;
   try { AsyncStorage.removeItem(SESSION_KEY).catch(() => {}); } catch { /* niente */ }
+  emitSessionLost('cleared');
 }
 export function hasSession() { return !!accessToken; }
 export function getAccessToken() { return accessToken; }

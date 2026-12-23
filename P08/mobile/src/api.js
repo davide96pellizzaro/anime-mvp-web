@@ -19,8 +19,8 @@ async function ensureApiConfig() {
 
 // Step A1b: la gestione token vive ora nel modulo dedicado session.js (base per Tier D).
 // Re-export qui per backward-compat (OnboardingScreen importa { api, setTokens } da api.js).
-import { setTokens, clearTokens, hasSession, getAccessToken, getRefreshToken, restoreSession, persistUser } from './session.js';
-export { setTokens, clearTokens, hasSession, restoreSession, persistUser };
+import { setTokens, clearTokens, hasSession, getAccessToken, getRefreshToken, restoreSession, persistUser, onSessionLost } from './session.js';
+export { setTokens, clearTokens, hasSession, restoreSession, persistUser, onSessionLost };
 
 export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
